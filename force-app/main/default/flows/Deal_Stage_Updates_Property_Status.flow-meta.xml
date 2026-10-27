@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+  <apiVersion>62.0</apiVersion>
+  <decisions><name>Status_Changed</name><label>New property status?</label><locationX>176</locationX><locationY>300</locationY>
+    <defaultConnectorLabel>No change</defaultConnectorLabel>
+    <rules><name>Has_Status</name><conditionLogic>and</conditionLogic>
+      <conditions><leftValueReference>New_Property_Status</leftValueReference><operator>IsNull</operator><rightValue><booleanValue>false</booleanValue></rightValue></conditions>
+      <conditions><leftValueReference>New_Property_Status</leftValueReference><operator>NotEqualTo</operator><rightValue><stringValue></stringValue></rightValue></conditions>
+      <connector><targetReference>Update_Property</targetReference></connector><label>Has status</label></rules>
+  </decisions>
+  <description>When a deal reaches Contract Signed or Closed Won, mark its property Reserved, Sold or Rented.</description>
+  <formulas><name>New_Property_Status</name><dataType>String</dataType>
+    <expression>IF(ISPICKVAL({!$Record.StageName}, "Closed Won"), IF(ISPICKVAL({!$Record.Deal_Type__c}, "Rental"), "Rented", "Sold"), IF(ISPICKVAL({!$Record.StageName}, "Contract Signed"), "Reserved", ""))</expression></formulas>
+  <interviewLabel>Deal stage to property status {!$Flow.CurrentDateTime}</interviewLabel>
+  <label>Deal Stage Updates Property Status</label>
+  <processMetadataValues><name>BuilderType</name><value><stringValue>LightningFlowBuilder</stringValue></value></processMetadataValues>
+  <processMetadataValues><name>CanvasMode</name><value><stringValue>AUTO_LAYOUT_CANVAS</stringValue></value></processMetadataValues>
+  <processType>AutoLaunchedFlow</processType>
+  <recordUpdates><name>Update_Property</name><label>Update property</label><locationX>50</locationX><locationY>420</locationY>
+    <filterLogic>and</filterLogic>
+    <filters><field>Id</field><operator>EqualTo</operator><value><elementReference>$Record.Property__c</elementReference></value></filters>
+    <inputAssignments><field>Listing_Status__c</field><value><elementReference>New_Property_Status</elementReference></value></inputAssignments>
+    <object>Product2</object></recordUpdates>
+  <start><locationX>50</locationX><locationY>0</locationY><connector><targetReference>Status_Changed</targetReference></connector>
+    <filterLogic>and</filterLogic>
+    <filters><field>StageName</field><operator>IsChanged</operator><value><booleanValue>true</booleanValue></value></filters>
+    <filters><field>Property__c</field><operator>IsNull</operator><value><booleanValue>false</booleanValue></value></filters>
+    <object>Opportunity</object><recordTriggerType>Update</recordTriggerType><triggerType>RecordAfterSave</triggerType></start>
+  <status>Active</status>
+</Flow>

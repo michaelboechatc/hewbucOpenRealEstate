@@ -1,0 +1,532 @@
+"""Generate Salesforce metadata for the Casa Douro real estate demo.
+
+Usage: python3 -I gen.py <path to force-app/main/default>
+"""
+import os, re, sys
+from xml.sax.saxutils import escape as esc
+
+ROOT = sys.argv[1]
+NS = 'xmlns="http://soap.sforce.com/2006/04/metadata"'
+HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n'
+
+
+def write(rel, body):
+    path = os.path.join(ROOT, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(HEAD + body.strip() + "\n")
+
+
+ALL_FIELDS = []  # (object, api, editable)
+
+
+# ---------- fields ----------
+def field(obj, api, label, ftype, help=None, **kw):
+    x = [f"<fullName>{api}</fullName>", f"<label>{esc(label)}</label>"]
+    if help:
+        x.append(f"<inlineHelpText>{esc(help)}</inlineHelpText>")
+    editable = True
+    if ftype == "Picklist" or ftype == "MultiselectPicklist":
+        vals = kw["values"]
+        default = kw.get("default")
+        x.append(f"<type>{ftype}</type>")
+        if ftype == "MultiselectPicklist":
+            x.append(f"<visibleLines>{kw.get('lines', 6)}</visibleLines>")
+        vs = "".join(
+            f"<value><fullName>{esc(v)}</fullName><default>{'true' if v == default else 'false'}</default><label>{esc(v)}</label></value>"
+            for v in vals
+        )
+        x.append(f"<valueSet><restricted>true</restricted><valueSetDefinition><sorted>false</sorted>{vs}</valueSetDefinition></valueSet>")
+    elif ftype == "Checkbox":
+        x += ["<type>Checkbox</type>", "<defaultValue>false</defaultValue>"]
+    elif ftype in ("Currency", "Number", "Percent"):
+        x.append(f"<type>{ftype}</type>")
+        x.append(f"<precision>{kw.get('precision', 12)}</precision><scale>{kw.get('scale', 0)}</scale>")
+    elif ftype == "Text":
+        x += ["<type>Text</type>", f"<length>{kw.get('length', 80)}</length>"]
+        if kw.get("external_id"):
+            x += ["<externalId>true</externalId>", "<unique>true</unique>", "<caseSensitive>false</caseSensitive>"]
+    elif ftype == "LongTextArea":
+        x += ["<type>LongTextArea</type>", f"<length>{kw.get('length', 5000)}</length>", "<visibleLines>8</visibleLines>"]
+    elif ftype in ("Date", "Url", "DateTime"):
+        x.append(f"<type>{ftype}</type>")
+    elif ftype == "Lookup":
+        x += ["<type>Lookup</type>", f"<referenceTo>{kw['to']}</referenceTo>",
+              f"<relationshipName>{kw['rel']}</relationshipName>",
+              f"<relationshipLabel>{esc(kw.get('rel_label', kw['rel']))}</relationshipLabel>",
+              "<deleteConstraint>SetNull</deleteConstraint>"]
+    elif ftype.startswith("Formula"):
+        editable = False
+        rtype = ftype.split(":")[1]
+        x.append(f"<type>{rtype}</type>")
+        x.append(f"<formula>{esc(kw['formula'])}</formula>")
+        # BlankAsBlank so BLANKVALUE() fallbacks (e.g. default commission) work
+        x.append("<formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>")
+        if rtype in ("Currency", "Number", "Percent"):
+            x.append(f"<precision>18</precision><scale>{kw.get('scale', 2)}</scale>")
+    else:
+        raise ValueError(ftype)
+    write(f"objects/{obj}/fields/{api}.field-meta.xml", f"<CustomField {NS}>{''.join(x)}</CustomField>")
+    ALL_FIELDS.append((obj, api, editable))
+
+
+ZONES = ["Porto Centro", "Foz do Douro", "Boavista", "Matosinhos", "Vila Nova de Gaia", "Maia"]
+PTYPES = ["Apartment", "House", "Land", "Commercial", "Garage"]
+TYPOLOGY = ["T0", "T1", "T2", "T3", "T4", "T5+"]
+
+# ---- Product2 = Property listing ----
+P = "Product2"
+field(P, "Listing_Type__c", "Listing Type", "Picklist", values=["Sale", "Rent"], default="Sale")
+field(P, "Listing_Status__c", "Listing Status", "Picklist",
+      values=["Draft", "Ready to Publish", "Published", "Reserved", "Sold", "Rented", "Withdrawn"], default="Draft",
+      help="Ready to Publish and Published are blocked until every portal requirement is met (see Missing for Portals).")
+field(P, "Property_Type__c", "Property Type", "Picklist", values=PTYPES)
+field(P, "Typology__c", "Typology", "Picklist", values=TYPOLOGY, help="Portuguese typology: T2 = 2 bedrooms.")
+field(P, "Condition__c", "Condition", "Picklist", values=["New", "Renovated", "Good", "To renovate"])
+# Standard fields used too: Name = portal headline, ProductCode = property ref,
+# Description = description (PT), DisplayUrl = video / virtual tour, IsActive = active listing.
+field(P, "Price__c", "Price", "Currency", help="Sale price, or monthly rent for rentals.")
+field(P, "Gross_Area__c", "Gross Area (m²)", "Number", precision=7)
+field(P, "Net_Area__c", "Net Area (m²)", "Number", precision=7)
+field(P, "Bathrooms__c", "Bathrooms", "Number", precision=2)
+field(P, "Floor__c", "Floor", "Text", length=10)
+field(P, "Features__c", "Features", "MultiselectPicklist",
+      values=["Elevator", "Parking", "Balcony", "Terrace", "Garden", "Pool", "Sea view", "River view",
+              "Air conditioning", "Central heating", "Furnished", "Storage room", "Equipped kitchen"])
+field(P, "Address__c", "Address", "Text", length=255, help="Street, number and postal code, e.g. Rua Brito Capelo 77, 4450-073")
+field(P, "Zone__c", "Zone", "Picklist", values=ZONES)
+field(P, "Energy_Rating__c", "Energy Rating", "Picklist", values=["A+", "A", "B", "B-", "C", "D", "E", "F", "Exempt"],
+      help="Mandatory in every property ad in Portugal (DL 101-D/2020).")
+field(P, "Energy_Certificate_No__c", "Energy Certificate No.", "Text", length=30)
+field(P, "Usage_License__c", "Usage License (Licença de Utilização)", "Checkbox")
+field(P, "Owner__c", "Owner / Landlord", "Lookup", to="Account", rel="Properties", rel_label="Properties")
+field(P, "Mediation_Contract_No__c", "Mediation Contract No.", "Text", length=30,
+      help="Contrato de mediação imobiliária. Required before advertising (Lei 15/2013).")
+field(P, "Mediation_Expiry__c", "Mediation Expiry", "Date")
+field(P, "Commission_Pct__c", "Agreed Commission %", "Percent", precision=5, scale=2,
+      help="Commission agreed with the owner in the mediation contract. Used as default on deals for this property.")
+field(P, "Photos_Count__c", "Photos Uploaded", "Number", precision=3)
+field(P, "Description_EN__c", "Description (EN)", "LongTextArea")
+PORTALS = ["Idealista", "Imovirtual", "Casa SAPO", "SUPERCASA", "Website"]
+field(P, "Portals__c", "Publish On", "MultiselectPicklist", values=PORTALS, lines=5)
+MISSING = (
+    'IF(ISPICKVAL(Energy_Rating__c, ""), "Energy rating; ", "") & '
+    'IF(AND(ISBLANK(Energy_Certificate_No__c), NOT(ISPICKVAL(Energy_Rating__c, "Exempt"))), "Energy certificate no.; ", "") & '
+    'IF(ISBLANK(Price__c), "Price; ", "") & '
+    'IF(ISBLANK(Gross_Area__c), "Gross area; ", "") & '
+    'IF(AND(OR(ISPICKVAL(Property_Type__c, "Apartment"), ISPICKVAL(Property_Type__c, "House")), ISPICKVAL(Typology__c, "")), "Typology; ", "") & '
+    'IF(OR(ISBLANK(Address__c), ISPICKVAL(Zone__c, "")), "Address / zone; ", "") & '
+    'IF(LEN(Name) > 70, "Headline (Name) over 70 characters; ", "") & '
+    'IF(OR(ISBLANK(Photos_Count__c), Photos_Count__c < 6), "At least 6 photos; ", "") & '
+    'IF(ISBLANK(Mediation_Contract_No__c), "Mediation contract; ", "") & '
+    'IF(AND(NOT(Usage_License__c), NOT(ISPICKVAL(Property_Type__c, "Land"))), "Usage license; ", "")'
+)
+field(P, "Missing_for_Portals__c", "Missing for Portals", "Formula:Text", formula=MISSING,
+      help="What still has to be filled in before the listing can go to Idealista, Imovirtual, Casa SAPO or SUPERCASA.")
+field(P, "Ready_for_Portals__c", "Ready for Portals", "Formula:Checkbox", formula="ISBLANK(Missing_for_Portals__c)")
+
+# ---- Lead ----
+L = "Lead"
+field(L, "Interest_Type__c", "Interest Type", "Picklist", values=["Buy", "Rent", "Sell", "Let out", "Invest"])
+field(L, "Budget__c", "Budget", "Currency", help="Purchase budget, or maximum monthly rent for tenants.")
+field(L, "Preferred_Zone__c", "Preferred Zone", "Picklist", values=ZONES)
+field(L, "Property_Type__c", "Property Type", "Picklist", values=PTYPES)
+field(L, "Typology__c", "Typology", "Picklist", values=TYPOLOGY)
+field(L, "Financing__c", "Financing", "Picklist", values=["Cash", "Mortgage pre-approved", "Mortgage needed", "Not applicable"])
+
+field(L, "Property_of_Interest__c", "Property of Interest", "Lookup", to="Product2", rel="Interested_Leads", rel_label="Interested Leads",
+      help="Set automatically when the lead comes from a portal ad.")
+
+# ---- Asset = one publication of a property on one portal ----
+A = "Asset"
+field(A, "Portal__c", "Portal", "Picklist", values=PORTALS)
+field(A, "Portal_Status__c", "Portal Status", "Picklist", values=["Draft", "Published", "Paused", "Rejected", "Removed"], default="Draft")
+field(A, "Listing_URL__c", "Listing URL", "Url", help="Public link to the ad on the portal.")
+field(A, "Portal_Listing_Id__c", "Portal Listing ID", "Text", length=60, external_id=True,
+      help="Portal-side ID, prefixed by portal (e.g. IMOVIRTUAL-123456). Lets an integration create or update this record in one call.")
+field(A, "Published_On__c", "Published On", "Date")
+field(A, "Views__c", "Views", "Number", precision=8)
+field(A, "Leads_Received__c", "Leads Received", "Number", precision=6)
+field(A, "Last_Sync__c", "Last Sync", "DateTime")
+field(A, "Sync_Status__c", "Sync Status", "Picklist", values=["Pending", "Synced", "Error"], default="Pending",
+      help="Pending = the listing API will (re)send this ad on its next run. Set automatically when the property changes.")
+field(A, "Sync_Error__c", "Sync Error", "Text", length=255)
+field(A, "Synced_Hash__c", "Synced Hash", "Text", length=64,
+      help="Fingerprint of the listing as last sent. The API skips ads whose content did not change.")
+
+# ---- Opportunity = Deal ----
+O = "Opportunity"
+field(O, "Deal_Type__c", "Deal Type", "Picklist", values=["Purchase", "Rental"],
+      help="Purchase: Amount = sale price. Rental: Amount = monthly rent.")
+field(O, "Property__c", "Property", "Lookup", to="Product2", rel="Deals", rel_label="Deals")
+field(O, "Commission_Pct__c", "Commission % (sale)", "Percent", precision=5, scale=2,
+      help="Leave blank to use the property's agreed commission, or 5%.")
+field(O, "Commission_Months__c", "Commission (months of rent)", "Number", precision=3, scale=1,
+      help="Rentals only. Leave blank for 1 month of rent.")
+COMM = ('IF(ISPICKVAL(Deal_Type__c, "Rental"), Amount * BLANKVALUE(Commission_Months__c, 1), '
+        'Amount * BLANKVALUE(Commission_Pct__c, BLANKVALUE(Property__r.Commission_Pct__c, 0.05)))')
+field(O, "Commission_Amount__c", "Commission (excl. VAT)", "Formula:Currency", formula=COMM)
+field(O, "Commission_VAT__c", "Commission VAT (23%)", "Formula:Currency", formula=f"({COMM}) * 0.23")
+field(O, "Commission_Total__c", "Commission (incl. VAT)", "Formula:Currency", formula=f"({COMM}) * 1.23")
+field(O, "Tenant_Net_Income__c", "Tenant Monthly Net Income", "Currency", scale=0)
+field(O, "Effort_Rate__c", "Effort Rate", "Formula:Percent", scale=1,
+      formula='IF(AND(ISPICKVAL(Deal_Type__c, "Rental"), Tenant_Net_Income__c > 0), Amount / Tenant_Net_Income__c, null)',
+      help="Rent as a share of the tenant's net income. Most landlords want 35% or less.")
+
+RENTAL = [
+    ("Chk_R_Identity__c", "Tenant ID and NIF verified", "Citizen card or passport, plus NIF (tax number)."),
+    ("Chk_R_Income__c", "Income proof received", "Last 3 payslips and last IRS declaration (or company accounts if self-employed)."),
+    ("Chk_R_Employment__c", "Employment confirmed", "Employment contract or declaration from employer; type of contract (permanent / fixed-term)."),
+    ("Chk_R_Effort_Rate__c", "Effort rate acceptable", "Rent at or below ~35% of net household income."),
+    ("Chk_R_Guarantor__c", "Guarantor or rent insurance", "Fiador with own income proof, or rent insurance / bank guarantee."),
+    ("Chk_R_References__c", "Previous landlord reference", "Call or written reference from the previous landlord."),
+    ("Chk_R_Deposit__c", "Deposit and first rent received", "Caução (usually 1–2 months) and first month(s) of rent."),
+    ("Chk_R_Contract_Registered__c", "Lease registered at Finanças", "Landlord communicates the lease to Autoridade Tributária (Modelo 2) and pays stamp duty."),
+    ("Chk_R_Inventory__c", "Inventory and meter readings signed", "Photo inventory, keys handed, water/power/gas readings."),
+]
+PURCHASE = [
+    ("Chk_P_KYC__c", "Buyer KYC / AML done", "Identity, NIF and AML form (Lei 83/2017). Agencies must report deals to IMPIC."),
+    ("Chk_P_Funds__c", "Source of funds confirmed", "Bank statement or proof of the origin of the money."),
+    ("Chk_P_Mortgage__c", "Mortgage approved (or cash buyer)", "Final approval letter from the bank, or confirmation of cash purchase."),
+    ("Chk_P_Caderneta__c", "Caderneta Predial checked", "Tax record from Finanças: matches area, typology and owner."),
+    ("Chk_P_Certidao__c", "Certidão Permanente: no liens", "Land registry certificate: owner confirmed, no mortgages, liens or seizures."),
+    ("Chk_P_Licenca__c", "Usage license checked", "Licença de Utilização from the Câmara (or exemption for pre-1951 buildings)."),
+    ("Chk_P_Energy__c", "Energy certificate valid", "Certificado Energético issued and in date."),
+    ("Chk_P_Ficha_Tecnica__c", "Ficha Técnica da Habitação", "Required for homes licensed after 2004."),
+    ("Chk_P_Condo__c", "No condominium debts", "Declaration from the condominium administration."),
+    ("Chk_P_IMT__c", "IMT and stamp duty paid", "Buyer pays IMT and Imposto do Selo before the deed."),
+    ("Chk_P_CPCV__c", "CPCV signed and deposit paid", "Promissory contract signed; sinal (deposit, usually 10–20%) received."),
+]
+field(O, "Rental_Checks__c", "Rental Checks Done", "MultiselectPicklist", values=[l for _, l, _ in RENTAL], lines=9,
+      help="Filled in by the Verification Checklist button.")
+field(O, "Purchase_Checks__c", "Purchase Checks Done", "MultiselectPicklist", values=[l for _, l, _ in PURCHASE], lines=9,
+      help="Filled in by the Verification Checklist button.")
+field(O, "Checklist_Notes__c", "Checklist Notes", "LongTextArea", length=2000)
+
+
+def score(fld, items):
+    return " + ".join(f'IF(INCLUDES({fld}, "{l}"), 1, 0)' for _, l, _ in items)
+
+
+field(O, "Checklist_Progress__c", "Checklist Progress", "Formula:Percent", scale=0,
+      formula=f'CASE(Deal_Type__c, "Rental", ({score("Rental_Checks__c", RENTAL)}) / {len(RENTAL)}, "Purchase", ({score("Purchase_Checks__c", PURCHASE)}) / {len(PURCHASE)}, 0)')
+field(O, "Checklist_Complete__c", "Checklist Complete", "Formula:Checkbox", formula="Checklist_Progress__c >= 1")
+
+
+# ---------- validation rules ----------
+def vrule(obj, name, formula, msg, desc, errfield=None):
+    ef = f"<errorDisplayField>{errfield}</errorDisplayField>" if errfield else ""
+    write(f"objects/{obj}/validationRules/{name}.validationRule-meta.xml",
+          f"<ValidationRule {NS}><fullName>{name}</fullName><active>true</active><description>{esc(desc)}</description>"
+          f"<errorConditionFormula>{esc(formula)}</errorConditionFormula>{ef}<errorMessage>{esc(msg)}</errorMessage></ValidationRule>")
+
+
+vrule(O, "Checklist_Required_To_Sign",
+      'AND(OR(ISPICKVAL(StageName, "Contract Signed"), ISPICKVAL(StageName, "Closed Won")), NOT(Checklist_Complete__c))',
+      "Finish the verification checklist first (click 'Verification Checklist' on this deal).",
+      "Blocks signing or closing a deal until every tenant/buyer check is done.")
+vrule(O, "Deal_Type_Required_After_Viewing",
+      'AND(ISPICKVAL(Deal_Type__c, ""), NOT(ISPICKVAL(StageName, "New Enquiry")), NOT(ISPICKVAL(StageName, "Closed Lost")))',
+      "Set the Deal Type (Purchase or Rental) before moving past New Enquiry.",
+      "Deal type drives commission and the checklist.", "Deal_Type__c")
+vrule(P, "Cannot_Publish_Incomplete",
+      'AND(OR(ISPICKVAL(Listing_Status__c, "Ready to Publish"), ISPICKVAL(Listing_Status__c, "Published")), NOT(ISBLANK(Missing_for_Portals__c)))',
+      "Listing is not ready for the portals. Check the Missing for Portals field.",
+      "Portals reject ads without energy rating, price, area, photos, etc.", "Listing_Status__c")
+
+
+# ---------- picklist value sets ----------
+STAGES = [
+    ("New Enquiry", 10, "Pipeline", False, False),
+    ("Viewing", 20, "Pipeline", False, False),
+    ("Offer / Application", 40, "Pipeline", False, False),
+    ("Verification", 60, "Pipeline", False, False),
+    ("Negotiation", 75, "BestCase", False, False),
+    ("Contract Signed", 90, "Forecast", False, False),
+    ("Closed Won", 100, "Closed", True, True),
+    ("Closed Lost", 0, "Omitted", True, False),
+]
+sv = "".join(
+    f"<standardValue><fullName>{esc(n)}</fullName><default>{'true' if i == 0 else 'false'}</default><label>{esc(n)}</label>"
+    f"<closed>{str(c).lower()}</closed><forecastCategory>{fc}</forecastCategory><probability>{p}</probability><won>{str(w).lower()}</won></standardValue>"
+    for i, (n, p, fc, c, w) in enumerate(STAGES))
+write("standardValueSets/OpportunityStage.standardValueSet-meta.xml", f"<StandardValueSet {NS}><sorted>false</sorted>{sv}</StandardValueSet>")
+
+SOURCES = ["Idealista", "Imovirtual", "Casa SAPO", "SUPERCASA", "Website", "Referral", "Walk-in", "Phone", "Other"]
+sv = "".join(f"<standardValue><fullName>{esc(s)}</fullName><default>false</default><label>{esc(s)}</label></standardValue>" for s in SOURCES)
+write("standardValueSets/LeadSource.standardValueSet-meta.xml", f"<StandardValueSet {NS}><sorted>false</sorted>{sv}</StandardValueSet>")
+
+
+# ---------- path with guidance ----------
+GUIDE = {
+    "New Enquiry": ("Qualify fast. Call within 1 hour: budget, zone, typology, timing, financing. Set the Deal Type.",
+                    ["Deal_Type__c", "Property__c", "Amount", "CloseDate"]),
+    "Viewing": ("Book and confirm the viewing. Send the property sheet. After the visit, log feedback as a call.",
+                ["Property__c", "NextStep"]),
+    "Offer / Application": ("Purchase: get the written offer and proof of financing. Rental: collect the tenant application and income documents.",
+                            ["Amount", "Tenant_Net_Income__c"]),
+    "Verification": ("Open 'Verification Checklist' and tick every check. You cannot sign until it reaches 100%.",
+                     ["Rental_Checks__c", "Purchase_Checks__c"]),
+    "Negotiation": ("Agree price, dates and conditions with both sides. Confirm the commission with the owner.",
+                    ["Amount", "Commission_Pct__c", "Commission_Months__c"]),
+    "Contract Signed": ("Purchase: CPCV signed, deposit paid, deed booked with the notary. Rental: lease signed, deposit received. Property is now Reserved.",
+                        ["CloseDate", "NextStep"]),
+    "Closed Won": ("Deed signed or keys handed. Invoice the commission (plus VAT). Property is set to Sold / Rented automatically.",
+                   ["Amount"]),
+    "Closed Lost": ("Record why it was lost in Next Step or the description. Keep the contact for future listings.", ["NextStep"]),
+}
+steps = ""
+for name, (info, fields) in GUIDE.items():
+    fn = "".join(f"<fieldNames>{f}</fieldNames>" for f in fields)
+    steps += f"<pathAssistantSteps>{fn}<info>{esc('<p>' + esc(info) + '</p>')}</info><picklistValueName>{esc(name)}</picklistValueName></pathAssistantSteps>"
+write("pathAssistants/Default_Sales_Path.pathAssistant-meta.xml",
+      f"<PathAssistant {NS}><active>true</active><entityName>Opportunity</entityName><fieldName>StageName</fieldName>"
+      f"<masterLabel>Real Estate Deal</masterLabel>{steps}<recordTypeName>__MASTER__</recordTypeName></PathAssistant>")
+
+
+# ---------- screen flow: verification checklist ----------
+def loc(x, y):
+    return f"<locationX>{x}</locationX><locationY>{y}</locationY>"
+
+
+def choice_name(prefix, i):
+    return f"{prefix}Choice_{i + 1}"
+
+
+def choices(prefix, items):
+    return "".join(
+        f"<choices><name>{choice_name(prefix, i)}</name><choiceText>{esc(l)}</choiceText><dataType>String</dataType>"
+        f"<value><stringValue>{esc(l)}</stringValue></value></choices>"
+        for i, (_, l, _) in enumerate(items))
+
+
+def guide_html(items):
+    return "<ul>" + "".join(f"<li><b>{esc(l)}</b>: {esc(h)}</li>" for _, l, h in items) + "</ul>"
+
+
+def checks_field(name, prefix, items, record_field, label):
+    refs = "".join(f"<choiceReferences>{choice_name(prefix, i)}</choiceReferences>" for i in range(len(items)))
+    return (f"<fields><name>{name}</name>{refs}<dataType>String</dataType>"
+            f"<defaultValue><elementReference>Get_Deal.{record_field}</elementReference></defaultValue>"
+            f"<fieldText>{esc(label)}</fieldText><fieldType>MultiSelectCheckboxes</fieldType><isRequired>false</isRequired></fields>")
+
+
+def missing_formula(field_name, items):
+    body = " & ".join(f'IF(CONTAINS({{!{field_name}}}, "{l}"), "", "• {l}  ")' for _, l, _ in items)
+    return f'IF(LEN({body}) = 0, "nothing. All checks done ✅", {body})'
+
+
+def screen(name, label, x, y, fields, nxt=None, finish_label=None):
+    c = f"<connector><targetReference>{nxt}</targetReference></connector>" if nxt else ""
+    return (f"<screens><name>{name}</name><label>{esc(label)}</label>{loc(x, y)}<allowBack>true</allowBack>"
+            f"<allowFinish>true</allowFinish><allowPause>false</allowPause>{c}{fields}"
+            f"<showFooter>true</showFooter><showHeader>true</showHeader></screens>")
+
+
+def display(name, html):
+    return f"<fields><name>{name}</name><fieldText>{esc(html)}</fieldText><fieldType>DisplayText</fieldType></fields>"
+
+
+notes = ("<fields><name>{p}Notes</name><dataType>String</dataType><defaultValue><elementReference>Get_Deal.Checklist_Notes__c</elementReference></defaultValue>"
+         "<fieldText>Notes</fieldText><fieldType>LargeTextArea</fieldType><isRequired>false</isRequired></fields>")
+
+rental_screen = screen(
+    "Rental_Checks", "Tenant verification", 300, 400,
+    display("R_Intro", "<p><b>Rental: tenant checks</b></p><p>Tick what you have verified. You can save part of the list and come back later. The deal cannot move to <b>Contract Signed</b> until all checks are done.</p>")
+    + "<fields><name>R_Income</name><dataType>Currency</dataType><defaultValue><elementReference>Get_Deal.Tenant_Net_Income__c</elementReference></defaultValue>"
+      "<fieldText>Tenant monthly net income (€)</fieldText><fieldType>InputField</fieldType><isRequired>false</isRequired><scale>0</scale></fields>"
+    + checks_field("R_Checks", "R_", RENTAL, "Rental_Checks__c", "Verified")
+    + display("R_Guide", "<p><b>What to check</b></p>" + guide_html(RENTAL)) + notes.format(p="R_"),
+    nxt="Assign_Rental")
+purchase_screen = screen(
+    "Purchase_Checks", "Buyer and property verification", 700, 400,
+    display("P_Intro", "<p><b>Purchase: buyer and property checks</b></p><p>Tick what you have verified. The deal cannot move to <b>Contract Signed</b> (CPCV) until all checks are done.</p>")
+    + checks_field("P_Checks", "P_", PURCHASE, "Purchase_Checks__c", "Verified")
+    + display("P_Guide", "<p><b>What to check</b></p>" + guide_html(PURCHASE)) + notes.format(p="P_"),
+    nxt="Assign_Purchase")
+no_type = screen("No_Deal_Type", "Deal type missing", 1100, 400,
+                 display("NT_Text", "<p>Set the <b>Deal Type</b> (Purchase or Rental) on this deal first, then open the checklist again.</p>"))
+rental_done = screen("Rental_Done", "Saved", 300, 800,
+                     display("RD_Text", "<p><b>Checklist saved.</b></p><p>Still to do: {!Missing_Rental}</p>"))
+purchase_done = screen("Purchase_Done", "Saved", 700, 800,
+                       display("PD_Text", "<p><b>Checklist saved.</b></p><p>Still to do: {!Missing_Purchase}</p>"))
+
+flow = f"""
+<Flow {NS}>
+  <apiVersion>62.0</apiVersion>
+  <assignments><name>Assign_Rental</name><label>Assign rental checks</label>{loc(300, 550)}
+    <assignmentItems><assignToReference>Get_Deal.Rental_Checks__c</assignToReference><operator>Assign</operator><value><elementReference>R_Checks</elementReference></value></assignmentItems>
+    <assignmentItems><assignToReference>Get_Deal.Tenant_Net_Income__c</assignToReference><operator>Assign</operator><value><elementReference>R_Income</elementReference></value></assignmentItems>
+    <assignmentItems><assignToReference>Get_Deal.Checklist_Notes__c</assignToReference><operator>Assign</operator><value><elementReference>R_Notes</elementReference></value></assignmentItems>
+    <connector><targetReference>Save_Rental</targetReference></connector></assignments>
+  <assignments><name>Assign_Purchase</name><label>Assign purchase checks</label>{loc(700, 550)}
+    <assignmentItems><assignToReference>Get_Deal.Purchase_Checks__c</assignToReference><operator>Assign</operator><value><elementReference>P_Checks</elementReference></value></assignmentItems>
+    <assignmentItems><assignToReference>Get_Deal.Checklist_Notes__c</assignToReference><operator>Assign</operator><value><elementReference>P_Notes</elementReference></value></assignmentItems>
+    <connector><targetReference>Save_Purchase</targetReference></connector></assignments>
+  <decisions><name>Which_Deal_Type</name><label>Which deal type?</label>{loc(500, 250)}
+    <defaultConnector><targetReference>No_Deal_Type</targetReference></defaultConnector><defaultConnectorLabel>Not set</defaultConnectorLabel>
+    <rules><name>Is_Rental</name><conditionLogic>and</conditionLogic>
+      <conditions><leftValueReference>Get_Deal.Deal_Type__c</leftValueReference><operator>EqualTo</operator><rightValue><stringValue>Rental</stringValue></rightValue></conditions>
+      <connector><targetReference>Rental_Checks</targetReference></connector><label>Rental</label></rules>
+    <rules><name>Is_Purchase</name><conditionLogic>and</conditionLogic>
+      <conditions><leftValueReference>Get_Deal.Deal_Type__c</leftValueReference><operator>EqualTo</operator><rightValue><stringValue>Purchase</stringValue></rightValue></conditions>
+      <connector><targetReference>Purchase_Checks</targetReference></connector><label>Purchase</label></rules>
+  </decisions>
+  <description>Guided tenant / buyer verification checklist for real estate deals. Launched from the Verification Checklist button on the deal.</description>
+  {choices("R_", RENTAL)}{choices("P_", PURCHASE)}
+  <formulas><name>Missing_Rental</name><dataType>String</dataType><expression>{esc(missing_formula("R_Checks", RENTAL))}</expression></formulas>
+  <formulas><name>Missing_Purchase</name><dataType>String</dataType><expression>{esc(missing_formula("P_Checks", PURCHASE))}</expression></formulas>
+  <interviewLabel>Verification Checklist {{!$Flow.CurrentDateTime}}</interviewLabel>
+  <label>Deal Verification Checklist</label>
+  <processMetadataValues><name>BuilderType</name><value><stringValue>LightningFlowBuilder</stringValue></value></processMetadataValues>
+  <processMetadataValues><name>CanvasMode</name><value><stringValue>FREE_FORM_CANVAS</stringValue></value></processMetadataValues>
+  <processType>Flow</processType>
+  <recordLookups><name>Get_Deal</name><label>Get deal</label>{loc(500, 100)}
+    <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+    <connector><targetReference>Which_Deal_Type</targetReference></connector>
+    <filterLogic>and</filterLogic>
+    <filters><field>Id</field><operator>EqualTo</operator><value><elementReference>recordId</elementReference></value></filters>
+    <getFirstRecordOnly>true</getFirstRecordOnly><object>Opportunity</object><storeOutputAutomatically>true</storeOutputAutomatically></recordLookups>
+  <recordUpdates><name>Save_Rental</name><label>Save rental checks</label>{loc(300, 680)}<connector><targetReference>Rental_Done</targetReference></connector><inputReference>Get_Deal</inputReference></recordUpdates>
+  <recordUpdates><name>Save_Purchase</name><label>Save purchase checks</label>{loc(700, 680)}<connector><targetReference>Purchase_Done</targetReference></connector><inputReference>Get_Deal</inputReference></recordUpdates>
+  {rental_screen}{purchase_screen}{no_type}{rental_done}{purchase_done}
+  <start>{loc(500, 0)}<connector><targetReference>Get_Deal</targetReference></connector></start>
+  <status>Active</status>
+  <variables><name>recordId</name><dataType>String</dataType><isCollection>false</isCollection><isInput>true</isInput><isOutput>false</isOutput></variables>
+</Flow>"""
+write("flows/Deal_Verification_Checklist.flow-meta.xml", flow)
+
+# ---------- record-triggered flow: deal stage -> property status ----------
+flow2 = f"""
+<Flow {NS}>
+  <apiVersion>62.0</apiVersion>
+  <decisions><name>Status_Changed</name><label>New property status?</label>{loc(176, 300)}
+    <defaultConnectorLabel>No change</defaultConnectorLabel>
+    <rules><name>Has_Status</name><conditionLogic>and</conditionLogic>
+      <conditions><leftValueReference>New_Property_Status</leftValueReference><operator>IsNull</operator><rightValue><booleanValue>false</booleanValue></rightValue></conditions>
+      <conditions><leftValueReference>New_Property_Status</leftValueReference><operator>NotEqualTo</operator><rightValue><stringValue></stringValue></rightValue></conditions>
+      <connector><targetReference>Update_Property</targetReference></connector><label>Has status</label></rules>
+  </decisions>
+  <description>When a deal reaches Contract Signed or Closed Won, mark its property Reserved, Sold or Rented.</description>
+  <formulas><name>New_Property_Status</name><dataType>String</dataType>
+    <expression>{esc('IF(ISPICKVAL({!$Record.StageName}, "Closed Won"), IF(ISPICKVAL({!$Record.Deal_Type__c}, "Rental"), "Rented", "Sold"), IF(ISPICKVAL({!$Record.StageName}, "Contract Signed"), "Reserved", ""))')}</expression></formulas>
+  <interviewLabel>Deal stage to property status {{!$Flow.CurrentDateTime}}</interviewLabel>
+  <label>Deal Stage Updates Property Status</label>
+  <processMetadataValues><name>BuilderType</name><value><stringValue>LightningFlowBuilder</stringValue></value></processMetadataValues>
+  <processMetadataValues><name>CanvasMode</name><value><stringValue>AUTO_LAYOUT_CANVAS</stringValue></value></processMetadataValues>
+  <processType>AutoLaunchedFlow</processType>
+  <recordUpdates><name>Update_Property</name><label>Update property</label>{loc(50, 420)}
+    <filterLogic>and</filterLogic>
+    <filters><field>Id</field><operator>EqualTo</operator><value><elementReference>$Record.Property__c</elementReference></value></filters>
+    <inputAssignments><field>Listing_Status__c</field><value><elementReference>New_Property_Status</elementReference></value></inputAssignments>
+    <object>Product2</object></recordUpdates>
+  <start>{loc(50, 0)}<connector><targetReference>Status_Changed</targetReference></connector>
+    <filterLogic>and</filterLogic>
+    <filters><field>StageName</field><operator>IsChanged</operator><value><booleanValue>true</booleanValue></value></filters>
+    <filters><field>Property__c</field><operator>IsNull</operator><value><booleanValue>false</booleanValue></value></filters>
+    <object>Opportunity</object><recordTriggerType>Update</recordTriggerType><triggerType>RecordAfterSave</triggerType></start>
+  <status>Active</status>
+</Flow>"""
+write("flows/Deal_Stage_Updates_Property_Status.flow-meta.xml", flow2)
+
+flow3 = f"""
+<Flow {NS}>
+  <apiVersion>62.0</apiVersion>
+  <description>When a property is edited, mark its portal publications Pending so the listing API re-sends them.</description>
+  <interviewLabel>Property change marks publications pending {{!$Flow.CurrentDateTime}}</interviewLabel>
+  <label>Property Change Marks Publications Pending</label>
+  <processMetadataValues><name>BuilderType</name><value><stringValue>LightningFlowBuilder</stringValue></value></processMetadataValues>
+  <processMetadataValues><name>CanvasMode</name><value><stringValue>AUTO_LAYOUT_CANVAS</stringValue></value></processMetadataValues>
+  <processType>AutoLaunchedFlow</processType>
+  <recordUpdates><name>Mark_Pending</name><label>Mark publications pending</label>{loc(50, 200)}
+    <filterLogic>and</filterLogic>
+    <filters><field>Product2Id</field><operator>EqualTo</operator><value><elementReference>$Record.Id</elementReference></value></filters>
+    <filters><field>Portal_Status__c</field><operator>NotEqualTo</operator><value><stringValue>Removed</stringValue></value></filters>
+    <inputAssignments><field>Sync_Status__c</field><value><stringValue>Pending</stringValue></value></inputAssignments>
+    <object>Asset</object></recordUpdates>
+  <start>{loc(50, 0)}<connector><targetReference>Mark_Pending</targetReference></connector>
+    <filterLogic>and</filterLogic>
+    <filters><field>Family</field><operator>EqualTo</operator><value><stringValue>Property</stringValue></value></filters>
+    <object>Product2</object><recordTriggerType>Update</recordTriggerType><triggerType>RecordAfterSave</triggerType></start>
+  <status>Active</status>
+</Flow>"""
+write("flows/Property_Change_Marks_Publications_Pending.flow-meta.xml", flow3)
+
+# ---------- quick action ----------
+write("quickActions/Opportunity.Verification_Checklist.quickAction-meta.xml",
+      f"<QuickAction {NS}><flowDefinition>Deal_Verification_Checklist</flowDefinition><label>Verification Checklist</label>"
+      f"<optionsCreateFeedItem>false</optionsCreateFeedItem><type>Flow</type></QuickAction>")
+
+# ---------- permission set ----------
+fp = "".join(
+    f"<fieldPermissions><editable>{'true' if e else 'false'}</editable><field>{o}.{a}</field><readable>true</readable></fieldPermissions>"
+    for o, a, e in sorted(ALL_FIELDS))
+write("permissionsets/Real_Estate_Agent.permissionset-meta.xml",
+      f"<PermissionSet {NS}><description>Access to all Casa Douro real estate fields.</description>{fp}"
+      f"<hasActivationRequired>false</hasActivationRequired><label>Real Estate Agent</label></PermissionSet>")
+
+
+# ---------- layouts ----------
+def section(label, cols):
+    """cols: list of columns; each column is list of (field, behavior)."""
+    lc = ""
+    for col in cols:
+        items = "".join(f"<layoutItems><behavior>{b}</behavior><field>{f}</field></layoutItems>" for f, b in col)
+        lc += f"<layoutColumns>{items}</layoutColumns>"
+    style = "TwoColumnsLeftToRight" if len(cols) == 2 else "OneColumn"
+    return (f"<layoutSections><customLabel>true</customLabel><detailHeading>true</detailHeading><editHeading>true</editHeading>"
+            f"<label>{esc(label)}</label>{lc}<style>{style}</style></layoutSections>")
+
+
+def E(*fs):
+    return [(f, "Edit") for f in fs]
+
+
+def R(*fs):
+    return [(f, "Readonly") for f in fs]
+
+
+def split(lst):
+    h = (len(lst) + 1) // 2
+    return [lst[:h], lst[h:]]
+
+
+def patch_layout(fname, sections, action=None):
+    path = os.path.join(ROOT, "layouts", fname)
+    xml = open(path, encoding="utf-8").read()
+    # drop sections we added before (idempotent)
+    for lbl in [s[0] for s in sections]:
+        xml = re.sub(r"<layoutSections>(?:(?!</layoutSections>).)*?<label>" + re.escape(esc(lbl)) + r"</label>.*?</layoutSections>\s*", "", xml, flags=re.S)
+    block = "".join(section(l, c) for l, c in sections)
+    idx = xml.rfind("<layoutSections>", 0, xml.find("<style>CustomLinks</style>"))
+    xml = xml[:idx] + block + "\n    " + xml[idx:]
+    if action and action not in xml:
+        xml = xml.replace("<platformActionListItems>",
+                          f"<platformActionListItems><actionName>{action}</actionName><actionType>QuickAction</actionType><sortOrder>0</sortOrder></platformActionListItems><platformActionListItems>", 1)
+        n = iter(range(100))
+        xml = re.sub(r"<sortOrder>\d+</sortOrder>", lambda m: f"<sortOrder>{next(n)}</sortOrder>", xml)
+    open(path, "w", encoding="utf-8").write(xml)
+
+
+patch_layout("Product2-Product Layout.layout-meta.xml", [
+    ("Listing", split(E("Listing_Type__c", "Listing_Status__c", "Property_Type__c", "Typology__c", "Condition__c", "Price__c"))),
+    ("Portal Readiness", [R("Missing_for_Portals__c"), E("Portals__c")]),
+    ("Details", split(E("Gross_Area__c", "Net_Area__c", "Bathrooms__c", "Floor__c", "Features__c"))),
+    ("Location", split(E("Address__c", "Zone__c"))),
+    ("Energy and Legal", split(E("Energy_Rating__c", "Energy_Certificate_No__c", "Usage_License__c"))),
+    ("Owner, Mediation and Commission", split(E("Owner__c", "Mediation_Contract_No__c", "Mediation_Expiry__c", "Commission_Pct__c"))),
+    ("Marketing", [E("Photos_Count__c", "DisplayUrl", "Description_EN__c")]),
+])
+patch_layout("Opportunity-Opportunity Layout.layout-meta.xml", [
+    ("Property and Commission", [E("Deal_Type__c", "Property__c", "Commission_Pct__c", "Commission_Months__c"), R("Commission_Amount__c", "Commission_VAT__c", "Commission_Total__c")]),
+    ("Verification", [R("Checklist_Progress__c", "Checklist_Complete__c", "Effort_Rate__c"), E("Tenant_Net_Income__c", "Rental_Checks__c", "Purchase_Checks__c", "Checklist_Notes__c")]),
+], action="Opportunity.Verification_Checklist")
+patch_layout("Lead-Lead Layout.layout-meta.xml", [
+    ("Property Search", split(E("Interest_Type__c", "Budget__c", "Financing__c", "Preferred_Zone__c", "Property_Type__c", "Typology__c", "Property_of_Interest__c"))),
+])
+patch_layout("Asset-Asset Layout.layout-meta.xml", [
+    ("Portal Publication", split(E("Portal__c", "Portal_Status__c", "Listing_URL__c", "Portal_Listing_Id__c", "Published_On__c", "Views__c", "Leads_Received__c"))),
+    ("Sync Control", split(E("Sync_Status__c", "Last_Sync__c") + R("Sync_Error__c", "Synced_Hash__c"))),
+])
+
+print(f"{len(ALL_FIELDS)} fields generated")

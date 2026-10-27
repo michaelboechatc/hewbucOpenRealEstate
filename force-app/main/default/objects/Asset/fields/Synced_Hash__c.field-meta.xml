@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Synced_Hash__c</fullName><label>Synced Hash</label><inlineHelpText>Fingerprint of the listing as last sent. The API skips ads whose content did not change.</inlineHelpText><type>Text</type><length>64</length></CustomField>

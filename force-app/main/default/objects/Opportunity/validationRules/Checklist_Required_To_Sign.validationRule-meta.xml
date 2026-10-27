@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Checklist_Required_To_Sign</fullName><active>true</active><description>Blocks signing or closing a deal until every tenant/buyer check is done.</description><errorConditionFormula>AND(OR(ISPICKVAL(StageName, "Contract Signed"), ISPICKVAL(StageName, "Closed Won")), NOT(Checklist_Complete__c))</errorConditionFormula><errorMessage>Finish the verification checklist first (click 'Verification Checklist' on this deal).</errorMessage></ValidationRule>

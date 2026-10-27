@@ -1,0 +1,115 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Casa Douro listing API (Salesforce Starter <-> property portals)
+
+Parameters:
+  CodeBucket: { Type: String }
+  CodeKey: { Type: String }
+  SsmPrefix: { Type: String, Default: /casa-douro/listing-api }
+  SfLoginUrl: { Type: String, Default: https://login.salesforce.com }
+  SfUsername: { Type: String }
+  SyncRate: { Type: String, Default: rate(15 minutes) }
+  AgencyName: { Type: String, Default: Casa Douro Imóveis }
+  AgencyAmi: { Type: String, Default: "AMI 00000" }
+  AgencyEmail: { Type: String, Default: info@casadouro.example.com }
+  AgencyPhone: { Type: String, Default: "+351 220 000 100" }
+
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: read-secrets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameters
+                Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SsmPrefix}/*
+
+  Function:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: casa-douro-listing-api
+      Runtime: nodejs22.x
+      Architectures: [arm64]
+      Handler: index.handler
+      MemorySize: 256
+      Timeout: 20
+      Role: !GetAtt Role.Arn
+      Code: { S3Bucket: !Ref CodeBucket, S3Key: !Ref CodeKey }
+      Environment:
+        Variables:
+          SSM_PREFIX: !Ref SsmPrefix
+          SF_LOGIN_URL: !Ref SfLoginUrl
+          SF_USERNAME: !Ref SfUsername
+          AGENCY_NAME: !Ref AgencyName
+          AGENCY_AMI: !Ref AgencyAmi
+          AGENCY_EMAIL: !Ref AgencyEmail
+          AGENCY_PHONE: !Ref AgencyPhone
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/casa-douro-listing-api
+      RetentionInDays: 14
+
+  # Public URL; auth is done in code (x-api-key / feed token)
+  Url:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !Ref Function
+      AuthType: NONE
+      # The agency website (another origin) calls /public/* and POST /meet
+      Cors:
+        AllowOrigins: ["*"]
+        AllowMethods: [GET, POST]
+        AllowHeaders: [content-type]
+        MaxAge: 3600
+
+  UrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Function
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  # Newer accounts also need lambda:InvokeFunction for public Function URLs
+  UrlInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Function
+      Action: lambda:InvokeFunction
+      Principal: "*"
+
+  # Runs the portal sync (only Pending / changed / removed ads are processed)
+  SyncSchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      Description: Casa Douro portal sync
+      ScheduleExpression: !Ref SyncRate
+      State: ENABLED
+      Targets:
+        - Id: listing-api
+          Arn: !GetAtt Function.Arn
+          Input: '{"source":"casa-douro.schedule"}'
+
+  SyncSchedulePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Function
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt SyncSchedule.Arn
+
+Outputs:
+  ApiUrl:
+    Value: !GetAtt Url.FunctionUrl

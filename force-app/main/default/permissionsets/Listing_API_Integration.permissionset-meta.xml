@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Pre-authorises the Casa Douro Listing API connected app for the assigned user.</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Listing API Integration</label>
+</PermissionSet>

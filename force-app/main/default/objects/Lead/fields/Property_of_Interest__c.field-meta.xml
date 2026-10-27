@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Property_of_Interest__c</fullName><label>Property of Interest</label><inlineHelpText>Set automatically when the lead comes from a portal ad.</inlineHelpText><type>Lookup</type><referenceTo>Product2</referenceTo><relationshipName>Interested_Leads</relationshipName><relationshipLabel>Interested Leads</relationshipLabel><deleteConstraint>SetNull</deleteConstraint></CustomField>

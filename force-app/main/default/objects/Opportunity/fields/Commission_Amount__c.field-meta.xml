@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Commission_Amount__c</fullName><label>Commission (excl. VAT)</label><type>Currency</type><formula>IF(ISPICKVAL(Deal_Type__c, "Rental"), Amount * BLANKVALUE(Commission_Months__c, 1), Amount * BLANKVALUE(Commission_Pct__c, BLANKVALUE(Property__r.Commission_Pct__c, 0.05)))</formula><formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs><precision>18</precision><scale>2</scale></CustomField>

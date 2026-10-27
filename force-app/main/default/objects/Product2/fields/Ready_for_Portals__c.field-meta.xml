@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Ready_for_Portals__c</fullName><label>Ready for Portals</label><type>Checkbox</type><formula>ISBLANK(Missing_for_Portals__c)</formula><formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs></CustomField>

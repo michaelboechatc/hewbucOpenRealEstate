@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+  <apiVersion>62.0</apiVersion>
+  <description>When a property is edited, mark its portal publications Pending so the listing API re-sends them.</description>
+  <interviewLabel>Property change marks publications pending {!$Flow.CurrentDateTime}</interviewLabel>
+  <label>Property Change Marks Publications Pending</label>
+  <processMetadataValues><name>BuilderType</name><value><stringValue>LightningFlowBuilder</stringValue></value></processMetadataValues>
+  <processMetadataValues><name>CanvasMode</name><value><stringValue>AUTO_LAYOUT_CANVAS</stringValue></value></processMetadataValues>
+  <processType>AutoLaunchedFlow</processType>
+  <recordUpdates><name>Mark_Pending</name><label>Mark publications pending</label><locationX>50</locationX><locationY>200</locationY>
+    <filterLogic>and</filterLogic>
+    <filters><field>Product2Id</field><operator>EqualTo</operator><value><elementReference>$Record.Id</elementReference></value></filters>
+    <filters><field>Portal_Status__c</field><operator>NotEqualTo</operator><value><stringValue>Removed</stringValue></value></filters>
+    <inputAssignments><field>Sync_Status__c</field><value><stringValue>Pending</stringValue></value></inputAssignments>
+    <object>Asset</object></recordUpdates>
+  <start><locationX>50</locationX><locationY>0</locationY><connector><targetReference>Mark_Pending</targetReference></connector>
+    <filterLogic>and</filterLogic>
+    <filters><field>Family</field><operator>EqualTo</operator><value><stringValue>Property</stringValue></value></filters>
+    <object>Product2</object><recordTriggerType>Update</recordTriggerType><triggerType>RecordAfterSave</triggerType></start>
+  <status>Active</status>
+</Flow>

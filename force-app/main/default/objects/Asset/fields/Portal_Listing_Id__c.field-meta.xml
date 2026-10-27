@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Portal_Listing_Id__c</fullName><label>Portal Listing ID</label><inlineHelpText>Portal-side ID, prefixed by portal (e.g. IMOVIRTUAL-123456). Lets an integration create or update this record in one call.</inlineHelpText><type>Text</type><length>60</length><externalId>true</externalId><unique>true</unique><caseSensitive>false</caseSensitive></CustomField>

@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Effort_Rate__c</fullName><label>Effort Rate</label><inlineHelpText>Rent as a share of the tenant's net income. Most landlords want 35% or less.</inlineHelpText><type>Percent</type><formula>IF(AND(ISPICKVAL(Deal_Type__c, "Rental"), Tenant_Net_Income__c &gt; 0), Amount / Tenant_Net_Income__c, null)</formula><formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs><precision>18</precision><scale>1</scale></CustomField>

@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Deal_Type_Required_After_Viewing</fullName><active>true</active><description>Deal type drives commission and the checklist.</description><errorConditionFormula>AND(ISPICKVAL(Deal_Type__c, ""), NOT(ISPICKVAL(StageName, "New Enquiry")), NOT(ISPICKVAL(StageName, "Closed Lost")))</errorConditionFormula><errorDisplayField>Deal_Type__c</errorDisplayField><errorMessage>Set the Deal Type (Purchase or Rental) before moving past New Enquiry.</errorMessage></ValidationRule>

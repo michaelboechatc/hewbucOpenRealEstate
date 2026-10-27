@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 64" role="img" aria-label="Casa Douro Imóveis">
+  <rect width="64" height="64" rx="14" fill="#7A2E2E"/>
+  <path d="M14 30 L32 15 L50 30" fill="none" stroke="#F4EFE8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M25 37 v-4 a7 7 0 0 1 14 0 v4" fill="none" stroke="#F4EFE8" stroke-width="4" stroke-linecap="round"/>
+  <path d="M13 43 q6.5 -4 13 0 t13 0 t13 0" fill="none" stroke="#C9A24B" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M13 50 q6.5 -4 13 0 t13 0 t13 0" fill="none" stroke="#F4EFE8" stroke-width="3.2" stroke-linecap="round" opacity=".75"/>
+  <text x="80" y="34" font-family="Fraunces, Georgia, serif" font-size="27" font-weight="600" fill="#EFE9E2">Casa Douro</text>
+  <text x="81" y="53" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12.5" letter-spacing="3.2" fill="#E08A7A">IMÓVEIS · PORTO</text>
+</svg>

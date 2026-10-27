@@ -1,0 +1,7 @@
+ProductCode,Name,Family,IsActive,UnitPrice,DisplayUrl,Description
+SRV-VAL,Relatório de avaliação do imóvel,Agency Service,true,150,,"Avaliação escrita de mercado com 5 vendas comparáveis, entregue em 3 dias úteis. Descontada na comissão se vender connosco."
+SRV-PHOTO,Fotografia profissional + visita virtual,Agency Service,true,290,,"Até 25 fotografias HDR, planta e visita virtual 3D, prontas para todos os portais."
+SRV-ENERGY,Certificado energético (tratamos de tudo),Agency Service,true,180,,"Marcamos o perito qualificado SCE e tratamos da papelada. Obrigatório para anunciar ou vender. Preço para apartamentos até T3."
+SRV-STAGING,Consultoria de home staging,Agency Service,true,350,,"Visita ao imóvel e plano divisão a divisão para vender ou arrendar mais depressa."
+SRV-CLEAN,Limpeza profunda pré-venda,Agency Service,true,220,,"Limpeza completa antes das fotografias e das visitas. Apartamentos até 120 m²."
+SRV-BOOST,Destaque premium nos portais (30 dias),Agency Service,true,99,,"O seu anúncio em destaque no Idealista e no Imovirtual durante 30 dias."

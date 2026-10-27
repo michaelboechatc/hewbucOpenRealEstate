@@ -46,3 +46,9 @@ $RECYCLE.BIN/
 **/__pycache__/
 **/.venv/
 **/venv/
+
+# Secrets: keep keys and env files out of the public repo
+*.key
+*.pem
+.env
+.env.*

@@ -1,6 +1,6 @@
 # Importing demo data into Starter Suite
 
-Starter has no API, so Data Loader, `sf data import` and similar tools won't work. Use the **Data Import Wizard** in the browser.
+**Recommended:** load everything with `node scripts/seed/seed.mjs --org <alias>` (Starter's API works). This guide is the manual alternative with the **Data Import Wizard**. Note the CSV headers are Salesforce API names, so map them by hand in the wizard.
 
 ## Where to find it
 

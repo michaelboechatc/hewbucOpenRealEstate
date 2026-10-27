@@ -1,58 +1,111 @@
-# Salesforce DX Project
+# Salesforce Starter Suite for SMBs: real estate agency kit
 
-Salesforce DX is a development approach that brings source-driven development, team collaboration, and continuous integration to the Salesforce Platform. Instead of working directly in an org through a web browser, you work with metadata as source files in a local DX project, track changes in version control, and deploy through automated processes.
+A working setup for a small Portuguese real estate agency on **Salesforce Starter Suite**, built from VS Code. It's the companion repo for a LinkedIn article series on running small businesses on Starter.
 
-This project template gets you started with the tools and structure you need to build Salesforce applications using source control, scratch orgs, and the Salesforce CLI.
+The demo agency is fictional: *Casa Douro Imóveis*, Porto. All people, emails and phone numbers in the data are made up.
 
-## Prerequisites
+## What's inside
 
-Before you start, make sure you have:
+| Area | What you get |
+|---|---|
+| **Properties** | Listings stored on the standard Product object: typology (T0–T5+), area, energy rating, usage license, mediation contract, owner, agreed commission, which portals to publish on |
+| **Portal readiness** | A formula lists what's missing before an ad can go live (energy certificate, price, area, 6+ photos, mediation contract…). A validation rule blocks publishing until it's empty |
+| **Deals** | Purchase and rental deals linked to a property. Commission, 23% VAT and the tenant effort rate are calculated |
+| **Verification checklist** | Screen flow with Portuguese checks: tenant (NIF, payslips, IRS, guarantor, deposit, lease registered at Finanças…) and buyer/property (AML/KYC, Caderneta Predial, Certidão Permanente, Licença de Utilização, IMT, CPCV…). Deals can't be signed until it's 100% |
+| **Guided stages** | Path with guidance per stage: New Enquiry → Viewing → Offer / Application → Verification → Negotiation → Contract Signed → Closed |
+| **Automation** | Signing a deal reserves the property, closing it marks it Sold / Rented, editing a property re-queues its portal ads |
+| **Portal publications** | One record per property per portal (Idealista, Imovirtual, Casa SAPO, SUPERCASA, Website) with URL, portal ID, views, leads and sync flags |
+| **Listing API** (`integrations/listing-api`) | AWS Lambda: portal sync every 15 min, XML feeds, lead intake, portal webhooks, and a **"Meet me"** button that books a call in Salesforce |
+| **Agency website** (`site/`) | Branded static site on CloudFront + S3 (PT-PT): listings with filters, property pages with Meet me, services with **Pay Now** buttons. Public fields only |
+| **Brand kit** (`brand/`) | Logo, mark, colours, type and tone of voice for the demo agency |
+| **Demo data** (`series/01-real-estate/data`) | 10 accounts, 14 contacts, 9 properties, 6 agency services with prices, 20 leads, 8 deals, 7 portal ads |
 
-- **Salesforce CLI** - Download from [developer.salesforce.com/tools/salesforcecli](https://developer.salesforce.com/tools/salesforcecli). See [Install Salesforce CLI](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_install_cli.htm) for details.
-- **VS Code with Salesforce Extension Pack** - See [Installation Instructions](https://developer.salesforce.com/docs/platform/sfvscode-extensions/guide/install.html) for details. Includes the Agentforce Vibes extension.
-- **A development org** - Sign up for a free Developer Edition org [here](https://developer.salesforce.com/signup).
-- **Dev Hub enabled** (optional, required to create scratch orgs) - You can enable Dev Hub in your development org under Setup > Dev Hub.  See [Provide Developers Access to Salesforce DX Tools](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_setup_dx_tools.htm).
+![Architecture](docs/architecture.png)
 
-## Project Structure
+See [docs/architecture.md](docs/architecture.md) and the [cost estimate](docs/costs.md) (≈ €130/month for 5 agents).
 
-Your DX project follows this structure:
+## Starter Suite limits this kit works around
 
-- **`force-app/main/default/`** - Your metadata source files live in this default package directory. You can configure additional package directories in the `sfdx-project.json` file.
-- **`config/`** - Scratch org definitions and project settings
-- **`scripts/`** - Automation scripts for common tasks
-- **`sfdx-project.json`** - Project manifest that defines package directories, namespace, API version, and other project-level settings
+These were checked in a real Starter trial (October 2026). Your org may differ.
 
-See [Salesforce DX Project Configuration](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_ws_config.htm).
+- **API access works.** REST and Metadata API are available (15,000 calls/day), so you can deploy from VS Code.
+- **25 custom fields per object** and only one custom object (used by Knowledge). Properties use Product, portal ads use Asset.
+- **No Connected Apps**, but External Client Apps work. The Lambda logs in through one.
+- **No custom code (Apex)** in practice. Integrations run outside Salesforce.
+- **Commerce = "Pay Now" store** (payment links), not a browsable catalogue.
 
-## Get Started
+## Install
 
-Ready to start developing? The [Get Started with Salesforce DX](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_get_started_dx.htm) guide walks you through your first project, from creating a scratch org to creating a simple Apex class or LWC to deploying your code to a sandbox.
+You need: Salesforce CLI (`sf`), Node.js 20+, a Starter Suite org (a trial works), and for the API, an AWS account and the AWS CLI.
 
-## Common Salesforce CLI Commands
+```sh
+# 1. Log in to your org
+sf org login web --alias starter-demo
 
-Here are common CLI commands that you'll use the most:
+# 2. Create the login key pair and set your contact email (once)
+CONTACT_EMAIL=you@example.com ./scripts/setup/configure-login.sh
 
-- `sf org login web`: Authorize an org
-- `sf org open`: Open your org in a browser
-- `sf org create scratch`: Create a scratch org
-- `sf project deploy start`: Deploy metadata to your org
-- `sf project retrieve start`: Retrieve metadata from your org
-- `sf template generate <artifact>`: Scaffold new components, such as Apex classes and triggers, LWC components, Lightning apps, and more
-- `sf apex <command>`: Run Apex tests, run anonymous Apex blocks, and view logs
-- `sf data <command>`: Work with test data
-- `sf alias <command>`: Manage org aliases
-- `sf config <command>`: Configure CLI settings
+# 3. Deploy everything (no Apex, so no tests run)
+sf project deploy start -o starter-demo -d force-app
 
-## Use Agentforce Vibes to Build Lightning Apps
+# 4. Give yourself access
+sf org assign permset -o starter-demo -n Real_Estate_Agent -n Listing_API_Integration
 
-Transform your ideas into custom Lightning apps that extend CRM workflows directly in Lightning Experience. Through natural conversations with Agentforce Vibes, implement custom objects and fields, complex business logic, and dynamic UI components. See [Build a Lightning App Using Agentforce Vibes](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/lexapp-overview.html).
+# 5. Load the demo data (safe to re-run)
+node scripts/seed/seed.mjs --org starter-demo
+```
 
-## Additional Resources
+> ⚠️ Deploying replaces the Opportunity stages and Lead Sources with the real estate ones. Use a fresh trial, not an org with real data.
 
-- [Agentforce Vibes Developer Guide](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/einstein-overview.html)
-- [Salesforce CLI Installation Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_intro.htm)
-- [Salesforce DX Developer Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/)
-- [Salesforce CLI Command Reference](https://developer.salesforce.com/docs/atlas.en-us.sfdx_cli_reference.meta/sfdx_cli_reference/)
-- [Salesforce CLI Plugin Development Guide](https://developer.salesforce.com/docs/platform/salesforce-cli-plugin/guide/conceptual-overview.html)
-- [Salesforce VS Code Extensions Documentation](https://developer.salesforce.com/tools/vscode/)
+Then, in Setup → External Client App Manager → **Casa Douro Listing API**:
+1. **Policies**: set permitted users to "Admin approved users are pre-authorized" and add the permission set *Listing API Integration*.
+2. **Settings** → OAuth Settings → copy the **Consumer Key** (you'll need it for the API).
 
+### Listing API (optional)
+
+See [`integrations/listing-api/README.md`](integrations/listing-api/README.md). In short:
+
+```sh
+cd integrations/listing-api
+SF_USERNAME=<your salesforce username> ./deploy.sh
+./set-secret.sh sf-client-id     # paste the Consumer Key (hidden input)
+```
+
+### Website (optional)
+
+Deploy the listing API first (the site reads its URL), then:
+
+```sh
+SF_ORG=starter-demo ./site/deploy.sh
+```
+
+It exports the public listings and services from Salesforce, uploads the site and prints its `https://…cloudfront.net` address. To sell a service online, create a Pay Now payment link in Salesforce Commerce and paste it into that service's **Display URL** field; the button switches from "Pedir este serviço" to "Pagar agora" on the next deploy (or immediately, once the live API is connected).
+
+## Repo layout
+
+```
+force-app/                    Salesforce metadata (fields, flows, path, layouts, validation rules, permission sets, External Client App)
+scripts/build/                generate_metadata.py: one Python file that generates all the metadata above
+scripts/seed/                 seed.mjs (load demo data), reset.mjs (delete it)
+scripts/setup/                configure-login.sh
+integrations/listing-api/     AWS Lambda (Node.js, no dependencies) + CloudFormation template
+site/                         Agency website (static HTML/CSS/JS), build + deploy scripts, CloudFormation
+brand/                        Logo, mark, brand guide
+docs/                         Architecture diagram, cost estimate
+series/                       LinkedIn articles, setup checklists, demo CSVs, screenshots
+```
+
+To change fields, picklists, the checklist or the stage guidance, edit `scripts/build/generate_metadata.py` and run:
+
+```sh
+python3 scripts/build/generate_metadata.py force-app/main/default
+```
+
+## Not included / your homework
+
+- **Portal contracts.** Imovirtual has an official partner API (OLX Group) but needs partner approval. Idealista, Casa SAPO and SUPERCASA work through feeds or partner agreements. Publishing code for Imovirtual runs in dry-run mode until you add credentials.
+- **Legal review.** The checklists reflect common practice in Portugal (AML Law 83/2017, Lei 15/2013 on mediation, energy certificates). They're a starting point, not legal advice.
+
+## License
+
+MIT. Use it, change it, sell it to your clients. A mention in your own post is appreciated.

@@ -1,89 +1,152 @@
-# From WhatsApp chaos to a clear pipeline: a real estate agency on Salesforce Starter Suite
+# I built a real estate agency CRM on Salesforce's cheapest plan. Here's what it can (and can't) do.
 
-> Article 01 of the series. Target: 1,000–1,200 words. Hero image: dashboard screenshot.
-> Fill each `[SCREENSHOT: …]` from `screenshots/` and each `[NUMBER]` from the setup checklist.
-
-[SCREENSHOT: 08-dashboard.png — Agency Overview dashboard]
-
-## The business
-
-Casa Douro Imóveis is a fictional five-agent agency in Porto. They sell, buy and rent homes across Porto, Foz, Matosinhos, Gaia and Maia.
-
-Their week looks like a lot of small agencies I know:
-
-- Leads arrive from Idealista, Imovirtual, the website, walk-ins and phone calls, and each agent keeps them in a different place
-- Follow-ups depend on memory and WhatsApp scroll-back
-- The owner asks "what's closing this month?" every Monday, and it takes an hour of spreadsheets to answer
-- Foreign buyers referred by relocation partners get lost between email threads
-
-The goal: one place for every lead and deal, without hiring a consultant or a developer.
-
-## The setup: [NUMBER] minutes, no code
-
-### 1. Lead sources that match reality
-
-Lead sources were replaced with the channels the agency uses: Idealista, Imovirtual, Website, Referral, Walk-in and Phone. That makes the "where do our best clients come from?" report possible.
-
-### 2. A few fields that matter in real estate
-
-[Draft: Interest Type, Budget, Preferred Area and Property Type on leads; Deal Type, Property Ref and Commission on opportunities. One sentence on why each matters.]
-
-[SCREENSHOT: 02-lead-fields.png]
-
-### 3. A pipeline that speaks Portuguese real estate
-
-Generic stages like "Prospecting" don't fit. The pipeline follows how a deal moves in Portugal:
-
-New Enquiry → Viewing Scheduled → Offer Made → Negotiation → **CPCV Signed** → **Escritura** (closed)
-
-[SCREENSHOT: 03-pipeline-kanban.png]
-
-### 4. Importing the existing spreadsheet
-
-[Draft: Data Import Wizard, ~[NUMBER] records in [NUMBER] minutes. Mention that opportunities can't be imported this way in Starter, and what you did instead.]
-
-[SCREENSHOT: 04-import-wizard.png]
-
-### 5. Capturing website leads automatically
-
-[Draft: web-to-lead form on the agency site, leads arrive tagged "Website".]
-
-### 6. Email that agents will use
-
-[Draft: "New listings in your area" template, sent to a segment of buyers interested in one area.]
-
-[SCREENSHOT: 06-email-template.png]
-
-### 7. The Monday-morning dashboard
-
-Four charts replace the owner's spreadsheet: pipeline by stage, leads by source, deals closing this month and commission forecast.
-
-## A day in the life: Inês's T2 in Matosinhos
-
-1. 09:12. Inês fills in the website form: T2, Matosinhos, €260k budget. **[SCREENSHOT]**
-2. 09:30. The agent sees her in the "New leads" list, calls her, logs the call. **[SCREENSHOT]**
-3. 10:05. Viewing booked, lead converted to an opportunity. **[SCREENSHOT]**
-4. Next week: offer, then CPCV. Each stage change shows up on the dashboard. **[SCREENSHOT]**
-
-No spreadsheet, no WhatsApp search, and the owner sees it without asking.
-
-## Where it stops
-
-Starter Suite fits this agency today, but be clear about the limits:
-
-- **No API access.** No direct sync with Idealista or Imovirtual feeds, no property portal integration, no Data Loader. Portal leads come in by email or manual entry.
-- **No sandbox.** You change the live org, so make changes carefully and keep a checklist (mine is on GitHub: [LINK]).
-- **No property inventory object.** Properties live as fields on opportunities. *[Verify custom objects in Starter.]* An agency with hundreds of listings will want a proper Property object.
-- **Limited automation.** [Draft: note what Flow/automation was or wasn't available.]
-
-**When to move to Pro Suite:** when you need portal integrations, a property catalogue, or more than [NUMBER] agents with different permissions.
-
-## Takeaway
-
-[Draft: 2–3 sentences. A five-agent agency can go from scattered leads to a real pipeline in an afternoon. Start small, add complexity only when it hurts.]
+> **v1 draft for LinkedIn, Friday.** ~1,600 words. Hero image: `docs/architecture.png` or the website home page.
+> `[SCREENSHOT: …]` = image to capture. `[REPO LINK]` = the public GitHub repo. Demo site: https://d34kq6ap6miean.cloudfront.net
 
 ---
 
-Next in the series: **[02 — industry]**. Which industry should I cover after that? Let me know in the comments.
+Most small agencies I talk to in Portugal run on Idealista emails, a shared spreadsheet and a lot of WhatsApp. They know they need a CRM. They also assume Salesforce is for big companies.
 
-#Salesforce #RealEstate #SmallBusiness #CRM #StarterSuite #Portugal
+So I tested it. I took **Salesforce Starter Suite**, the entry plan for small teams, and built a working setup for a fictional five-agent agency in Porto: *Casa Douro Imóveis*.
+
+Everything is in a public repo, so you can deploy it to your own trial in about 15 minutes: **[REPO LINK]**
+
+[SCREENSHOT: deal record with Path guidance and the Verification Checklist button]
+
+## The surprise: Starter has an API
+
+I expected a point-and-click-only product. Before starting, I'd even written "no API, no deployments" in my notes.
+
+That was wrong. My Starter trial accepted **REST and Metadata API calls** (15,000 a day), so I built the whole thing in VS Code and deployed it from the command line. No clicking through Setup screens, and a fresh trial rebuilds in minutes.
+
+It still has limits, and they shape the design:
+
+- **25 custom fields per object.** You learn to be economical.
+- **One custom object**, already taken by Knowledge. No "Property" object.
+- **No Connected Apps.** The newer *External Client Apps* work, which is enough for integrations.
+- **No custom code in practice.** Anything clever runs outside Salesforce.
+
+If you're used to Enterprise Edition, this feels tight. For a small agency, it turned out to be plenty.
+
+## What the agency gets
+
+### 1. Properties that know if they're ready for the portals
+
+With no custom object available, listings live on the standard **Product** object: typology (T0–T5+), area, energy rating, usage license, mediation contract, owner and agreed commission.
+
+A formula field, *Missing for Portals*, lists what's still needed before an ad can go live:
+
+> Energy rating; Energy certificate no.; At least 6 photos; Usage license;
+
+Portuguese ads must show the energy rating, and an agency needs a signed mediation contract before advertising. So a validation rule simply won't let anyone mark a listing as *Published* until that list is empty.
+
+[SCREENSHOT: property with Missing for Portals filled in]
+
+### 2. Deals with commission and VAT done for you
+
+Each deal is a purchase or a rental, linked to a property.
+
+- **Sale:** commission % from the deal, or the property's agreed %, or 5% by default.
+- **Rental:** months of rent (1 by default).
+- **VAT at 23%** and the total are calculated automatically.
+
+A €690,000 sale becomes €34,500 + €7,935 VAT without anyone opening a calculator. For rentals, the deal also shows the tenant's **effort rate** (rent ÷ net income), because most landlords won't go above ~35%.
+
+### 3. A checklist you can't skip
+
+This is the part agency owners liked most when I showed it.
+
+The **Verification Checklist** button opens a guided screen with the checks that actually matter in Portugal:
+
+**Renting:** tenant ID and NIF, last 3 payslips + IRS declaration, employment contract, effort rate, guarantor (*fiador*) or rent insurance, previous landlord reference, deposit (*caução*), lease registered at Finanças, inventory and meter readings.
+
+**Buying:** AML/KYC (Lei 83/2017), source of funds, mortgage approval, Caderneta Predial, Certidão Permanente (no liens), Licença de Utilização, energy certificate, Ficha Técnica da Habitação, condominium debts, IMT and stamp duty, CPCV signed.
+
+Each item explains *what* to check. The deal **cannot move to Contract Signed** until every box is ticked.
+
+[SCREENSHOT: checklist screen flow]
+
+### 4. Stages that tell agents what to do
+
+The pipeline follows how a Portuguese deal actually moves:
+
+New Enquiry → Viewing → Offer / Application → Verification → Negotiation → **Contract Signed** (CPCV or lease) → Closed
+
+Each stage shows guidance and the key fields to fill. When a deal is signed, the property is automatically set to *Reserved*. When it closes, *Sold* or *Rented*.
+
+### 5. Portal publishing, done outside Salesforce
+
+This is where Starter's "no custom code" limit bites, and where it gets interesting.
+
+I built a small **AWS Lambda** (a few cents a month) that talks to Salesforce through the API:
+
+- Every 15 minutes it checks which ads need sending. A flow marks a property's ads *Pending* whenever someone edits it, and a fingerprint skips ads whose content didn't really change.
+- It serves an **XML feed** per portal and receives new leads from portals and the website.
+- Each ad is tracked in Salesforce with its **URL, views and leads received**.
+
+The honest part: **portals don't hand out APIs freely.** Imovirtual (OLX Group) has a documented partner API, but you need partner approval. Idealista, Casa SAPO and SUPERCASA work through feeds or partner agreements. The code is ready; the paperwork is the slow bit. [UPDATE IF KEYS ARRIVE]
+
+### 6. A "Meet me" button
+
+Every listing gets a **Meet me** link or button for the website. A buyer picks a time and phone or video call. Salesforce creates (or finds) the lead, links it to the property, and puts the call in the agent's calendar. The buyer gets a calendar invite on the spot.
+
+[SCREENSHOT: Meet me form → event in Salesforce calendar]
+
+### 7. Selling services, not houses
+
+Starter includes Commerce, but only one store type: **Pay Now**, which works through payment links rather than an online catalogue. You can't browse houses there.
+
+It fits agency services well, though: valuation report (€150), photos + virtual tour (€290), energy certificate arranged (€180), home staging (€350), a premium portal boost (€99). Each service is a product in Salesforce, and its payment link is stored on the product, so the website always shows the current price and link. [UPDATE AFTER STORE IS SET UP]
+
+### 8. A branded website for about €0 a month
+
+Starter doesn't give you a public listings website, so I built a small one on AWS: brand, logo, listings with filters, property pages and the services page with Pay Now buttons.
+
+- It's static (CloudFront + a private S3 bucket), so it's fast and sits inside AWS's free tier.
+- Listings come from Salesforce. Only **public fields** leave the CRM: no owner, address, commission or mediation details.
+- Every ad shows the **energy class** and the footer shows the agency's **AMI licence**, both required in Portugal.
+- No photos in the demo, so each property gets a drawn facade instead.
+
+[SCREENSHOT: website home page]
+[SCREENSHOT: property page with Meet me]
+
+## How it fits together
+
+[IMAGE: docs/architecture.png]
+
+Salesforce holds the business: properties, deals, leads, calendar, checklists. AWS does the three things Starter can't: a public website, custom logic, and scheduled jobs. Everything is deployed from VS Code and kept in one GitHub repo.
+
+## What it costs
+
+For a 5-agent agency (my estimate, check current prices):
+
+| | per month |
+|---|---|
+| Salesforce Starter, 5 users × €25 | €125 |
+| AWS (Lambda, CloudFront, S3, logs) | ~€0–2, inside the free tier |
+| Pay Now fees | a % per sale, only when you sell |
+| Domain | ~€2 |
+
+**About €130 a month** for CRM, website, portal sync and online payments. Portal subscriptions (Idealista, Imovirtual…) are extra, as they are for every agency. Pro Suite would be €500 for the same five people.
+
+## Where it stops
+
+Starter fits a small agency today. Know the limits:
+
+- **Field budget.** 25 fields per object means saying no to nice-to-haves.
+- **No property object.** Using Product works, but an agency with hundreds of listings and photo galleries will outgrow it.
+- **Integrations live outside.** You'll need someone comfortable with a bit of cloud code, or a no-code tool like Make or n8n.
+- **Portal access is a business problem, not a technical one.**
+- **No sandbox.** You change the live org, so keep everything in source control (this repo is exactly that).
+
+When you hit those walls, Pro Suite is the next step.
+
+## Try it yourself
+
+The repo has the Salesforce metadata, demo data (fictional, all of it), the Lambda, the website, the brand kit, the architecture diagram and a step-by-step install guide: **[REPO LINK]**
+
+Live demo site: **https://d34kq6ap6miean.cloudfront.net** [OR CUSTOM DOMAIN]
+
+Next in the series: **[02: industry]**. Which business should I build next? Tell me in the comments.
+
+#Salesforce #StarterSuite #RealEstate #SmallBusiness #CRM #Portugal #AWS

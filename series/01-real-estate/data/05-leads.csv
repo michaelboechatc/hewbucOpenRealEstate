@@ -1,0 +1,21 @@
+FirstName,LastName,Company,Email,Phone,LeadSource,Status,Interest_Type__c,Property_Type__c,Typology__c,Preferred_Zone__c,Budget__c,Financing__c,City,Country,ref:Property_of_Interest__c,Description
+Inês,Carvalho,Inês Carvalho,ines.carvalho@example.com,+351 912 000 301,Idealista,New,Buy,Apartment,T2,Matosinhos,260000,Mortgage pre-approved,Porto,Portugal,CD-2026-031,Looking for a T2 near the metro
+João,Ribeiro,João Ribeiro,joao.ribeiro@example.com,+351 912 000 302,Imovirtual,Contacted,Buy,House,T4,Maia,420000,Mortgage needed,Maia,Portugal,CD-2026-019,Needs garden and garage
+Catarina,Gomes,Catarina Gomes,catarina.gomes@example.com,+351 912 000 303,Website,New,Rent,Apartment,T1,Matosinhos,1000,Not applicable,Porto,Portugal,CD-2026-028,Moving in January
+Daniel,Fernandes,Daniel Fernandes,daniel.fernandes@example.com,+351 912 000 304,Referral,Contacted,Sell,Apartment,T3,Boavista,,Not applicable,Porto,Portugal,,Selling T3; wants valuation
+Mariana,Silva,Mariana Silva,mariana.silva@example.com,+351 912 000 305,Idealista,New,Buy,Apartment,T3,Foz do Douro,550000,Cash,Porto,Portugal,,Sea view preferred
+Hugo,Teixeira,Teixeira Holdings,hugo.teixeira@example.com,+351 912 000 306,Phone,Contacted,Invest,Apartment,T1,Porto Centro,900000,Cash,Porto,Portugal,CD-2026-022,Building for short-let conversion
+Beatriz,Moreira,Beatriz Moreira,beatriz.moreira@example.com,+351 912 000 307,Walk-in,New,Buy,Apartment,T2,Vila Nova de Gaia,230000,Mortgage needed,Vila Nova de Gaia,Portugal,,First home
+Ricardo,Santos,Ricardo Santos,ricardo.santos@example.com,+351 912 000 308,Imovirtual,Unqualified,Buy,House,T3,Matosinhos,350000,Mortgage needed,Matosinhos,Portugal,,Bought through another agency
+Laura,Becker,Laura Becker,laura.becker@example.com,+49 151 000 309,Referral,Contacted,Buy,Apartment,T3,Foz do Douro,480000,Cash,Berlin,Germany,,Relocating with family; referred by Expat Relocation Porto
+Tomás,Araújo,Tomás Araújo,tomas.araujo@example.com,+351 912 000 310,Website,New,Sell,House,T4,Maia,,Not applicable,Maia,Portugal,,Downsizing after retirement
+Filipa,Nunes,Filipa Nunes,filipa.nunes@example.com,+351 912 000 311,Idealista,Contacted,Rent,Apartment,T2,Boavista,1500,Not applicable,Porto,Portugal,,Corporate relocation; company pays rent
+André,Correia,Correia & Filhos Lda,andre.correia@example.com,+351 912 000 312,Phone,New,Buy,Commercial,,Porto Centro,320000,Mortgage needed,Porto,Portugal,,Retail shop on a main street
+Patrícia,Lima,Patrícia Lima,patricia.lima@example.com,+351 912 000 313,Casa SAPO,New,Buy,Apartment,T1,Porto Centro,210000,Mortgage pre-approved,Porto,Portugal,,T1 for a student child
+Nuno,Barbosa,Nuno Barbosa,nuno.barbosa@example.com,+351 912 000 314,Website,Contacted,Invest,Land,,Vila Nova de Gaia,180000,Cash,Vila Nova de Gaia,Portugal,,Plot with building permit
+Claire,Dubois,Claire Dubois,claire.dubois@example.com,+33 6 00 00 03 15,Referral,New,Buy,House,T4,Foz do Douro,750000,Cash,Lyon,France,CD-2026-033,Wants a townhouse
+Vasco,Machado,Vasco Machado,vasco.machado@example.com,+351 912 000 316,Walk-in,Unqualified,Rent,Apartment,T1,Matosinhos,700,Not applicable,Matosinhos,Portugal,,Budget too low for the area
+Leonor,Pereira,Leonor Pereira,leonor.pereira@example.com,+351 912 000 317,SUPERCASA,New,Buy,Apartment,T2,Boavista,340000,Mortgage pre-approved,Porto,Portugal,,Needs parking
+Gonçalo,Fonseca,Gonçalo Fonseca,goncalo.fonseca@example.com,+351 912 000 318,Website,Contacted,Sell,Apartment,T2,Porto Centro,,Not applicable,Porto,Portugal,,Inherited T2; needs renovation
+Diana,Cardoso,Diana Cardoso,diana.cardoso@example.com,+351 912 000 319,Imovirtual,New,Buy,House,T4,Maia,390000,Mortgage needed,Maia,Portugal,CD-2026-019,Two kids; near schools
+Mark,Johnson,Mark Johnson,mark.johnson@example.com,+44 7700 900319,Referral,Nurturing,Invest,Apartment,T1,Porto Centro,300000,Cash,London,United Kingdom,CD-2026-022,Buy-to-let; referred by Expat Relocation Porto

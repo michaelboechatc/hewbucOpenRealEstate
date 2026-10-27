@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casa Douro Imóveis · Porto, Foz, Matosinhos, Gaia</title>
+<meta name="description" content="Agência imobiliária no Porto. Comprar, arrendar e vender casa com quem conhece cada rua.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+<script src="config.js"></script>
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <a href="index.html" aria-label="Casa Douro Imóveis, início"><picture><source srcset="assets/logo-dark.svg" media="(prefers-color-scheme: dark)"><img class="logo" src="assets/logo.svg" alt="Casa Douro Imóveis" width="188" height="40"></picture></a>
+  <nav class="main" aria-label="Principal">
+    <a href="imoveis.html?op=sale">Comprar</a>
+    <a href="imoveis.html?op=rent">Arrendar</a>
+    <a href="servicos.html">Vender connosco</a>
+    <a class="btn small" data-meet href="#contacto">Meet me</a>
+  </nav>
+</div></header>
+<main>
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <div class="gold-rule"></div>
+      <h1>Casas no Porto, com quem conhece cada rua.</h1>
+      <p class="lead">Comprar, arrendar ou vender entre a Foz, a Boavista, Matosinhos, Gaia e a Maia. Respostas no mesmo dia.</p>
+      <div class="cta">
+        <a class="btn" href="imoveis.html">Ver imóveis</a>
+        <a class="btn ghost" data-meet href="#contacto">📅 Meet me: falar com um agente</a>
+      </div>
+    </div>
+    <div class="art" id="hero-art"></div>
+  </section>
+
+  <section>
+    <div class="section-head"><div><h2>Imóveis em destaque</h2><p>Atualizado a partir do nosso CRM.</p></div><a href="imoveis.html">Ver todos →</a></div>
+    <div class="grid" id="featured"></div>
+  </section>
+
+  <section>
+    <h2>Como trabalhamos</h2>
+    <div class="steps">
+      <div><h3>Ligamos em 1 hora</h3><p>Diga-nos zona, tipologia e orçamento. Respondemos no mesmo dia útil.</p></div>
+      <div><h3>Visitas com tudo verificado</h3><p>Certificado energético, licença de utilização e registo predial confirmados antes de visitar.</p></div>
+      <div><h3>Sem surpresas no contrato</h3><p>Checklist completa para CPCV, escritura ou arrendamento. Inquilinos e compradores verificados.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="band">
+      <div><h2 style="margin:0">Quer vender ou arrendar a sua casa?</h2><p style="margin:.3em 0 0">Avaliação, fotografias profissionais e certificado energético: pague online e começamos já.</p></div>
+      <a class="btn" href="servicos.html">Ver serviços</a>
+    </div>
+  </section>
+</div>
+</main>
+<footer class="site" id="contacto"><div class="wrap">
+  <div><picture><source srcset="assets/logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="assets/logo.svg" alt="Casa Douro Imóveis" width="150" height="32"></picture><p>Rua de Cedofeita 100, 4050-174 Porto<br>+351 220 000 100 · info@casadouro.example.com</p></div>
+  <div><p><strong>AMI 00000</strong> · Mediação imobiliária licenciada (demo)<br>Livro de Reclamações</p>
+  <p class="demo-note">Agência fictícia criada para uma demonstração de Salesforce Starter Suite. Imóveis, pessoas e preços são exemplos.</p></div>
+</div></footer>
+<script type="module">
+import { homePage } from "./assets/app.js";
+homePage();
+document.querySelectorAll("[data-meet]").forEach(async (a) => { const m = await import("./assets/app.js"); a.href = m.meetUrl(); a.target = "_blank"; });
+</script>
+</body>
+</html>

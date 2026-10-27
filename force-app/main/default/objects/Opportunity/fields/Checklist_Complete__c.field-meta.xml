@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Checklist_Complete__c</fullName><label>Checklist Complete</label><type>Checkbox</type><formula>Checklist_Progress__c &gt;= 1</formula><formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs></CustomField>

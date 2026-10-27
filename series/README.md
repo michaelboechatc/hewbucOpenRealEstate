@@ -2,7 +2,7 @@
 
 Companion workspace for a LinkedIn article series showing how different small businesses can run on Salesforce Starter Suite.
 
-Starter Suite has no API access and no sandbox, so nothing here is deployed with the CLI. This folder holds what you need to **rebuild a demo org by hand** in ~30 minutes: import-ready CSVs, a click-by-click setup checklist, email templates and the article drafts.
+Starter Suite turned out to have API access (tested October 2026), so the demo org is deployed from VS Code: see the repo [README](../README.md). This folder holds the articles, demo data (CSVs loaded by `scripts/seed/seed.mjs`), email templates and a manual setup checklist for anyone who prefers clicking.
 
 ## Series plan
 
@@ -37,23 +37,3 @@ series/
 └── shared/
     └── import-guide.md     # Data Import Wizard steps and field mappings
 ```
-
-## Trial org notes
-
-| Item            | Value |
-|-----------------|-------|
-| Signup URL      | https://www.salesforce.com/eu/small-business/starter/ |
-| Login username  | (fill in once created) |
-| Trial created   | |
-| Trial expires   | (30 days after creation) |
-
-Tips if signup fails with "Oops! Something went wrong": incognito window, fresh `+alias` email, phone with `+351`, ad blockers off, try the US signup page.
-
-## Quick API check (run once the trial exists)
-
-```sh
-sf org login web --alias starter-demo
-sf project retrieve start --metadata CustomObject --target-org starter-demo
-```
-
-`API_DISABLED_FOR_ORG` confirms no API. Record the result here — it's a good fact for the "Where it stops" sections.
