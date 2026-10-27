@@ -1,0 +1,68 @@
+<!--
+  Email template: "New listings in your area"
+  Paste into Starter's email template editor (HTML/code view).
+  Merge fields use the {{{Recipient.FirstName}}} style used by Lightning email templates.
+  Verify the exact merge-field syntax in your Starter editor and adjust.
+-->
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1ec;font-family:Arial,Helvetica,sans-serif;">
+  <tr>
+    <td align="center" style="padding:24px 12px;">
+      <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden;">
+        <tr>
+          <td style="background:#7a2e2e;color:#ffffff;padding:20px 28px;font-size:22px;font-weight:bold;">
+            Casa Douro Imóveis
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:28px;color:#333333;font-size:15px;line-height:1.5;">
+            <p style="margin:0 0 16px;">Olá {{{Recipient.FirstName}}},</p>
+            <p style="margin:0 0 16px;">
+              Three new properties match what you told us you're looking for. Our clients usually book viewings within the first week, so reply to this email if one catches your eye.
+            </p>
+
+            <!-- Listing 1 -->
+            <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e5e0d8;border-radius:6px;margin:0 0 12px;">
+              <tr><td style="padding:14px 16px;">
+                <strong>T2 with balcony — Matosinhos</strong><br>
+                85 m² · 2 bedrooms · 5 min to the metro<br>
+                <span style="color:#7a2e2e;font-weight:bold;">€265,000</span> · Ref. CD-2026-031
+              </td></tr>
+            </table>
+
+            <!-- Listing 2 -->
+            <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e5e0d8;border-radius:6px;margin:0 0 12px;">
+              <tr><td style="padding:14px 16px;">
+                <strong>Renovated T3 — Boavista</strong><br>
+                120 m² · 3 bedrooms · parking included<br>
+                <span style="color:#7a2e2e;font-weight:bold;">€395,000</span> · Ref. CD-2026-032
+              </td></tr>
+            </table>
+
+            <!-- Listing 3 -->
+            <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e5e0d8;border-radius:6px;margin:0 0 20px;">
+              <tr><td style="padding:14px 16px;">
+                <strong>Townhouse with river view — Foz do Douro</strong><br>
+                210 m² · 4 bedrooms · garden<br>
+                <span style="color:#7a2e2e;font-weight:bold;">€720,000</span> · Ref. CD-2026-033
+              </td></tr>
+            </table>
+
+            <p style="margin:0 0 16px;">
+              Want to see one this week? Just reply with the reference and a time that suits you.
+            </p>
+            <p style="margin:0;">
+              Até breve,<br>
+              <strong>{{{Sender.Name}}}</strong><br>
+              Casa Douro Imóveis · +351 220 000 100
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td style="background:#f4f1ec;color:#888888;font-size:12px;padding:16px 28px;">
+            Rua de Cedofeita 100, 4050-174 Porto · You received this because you asked us about properties in Porto.
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
