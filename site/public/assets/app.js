@@ -166,13 +166,22 @@ export async function detailPage() {
 }
 
 export async function servicesPage() {
+  // Stripe redirects back with ?pago=1 after a successful payment
+  if (new URLSearchParams(location.search).get("pago") === "1") {
+    const ok = document.createElement("div");
+    ok.className = "paid";
+    ok.setAttribute("role", "status");
+    ok.innerHTML = "<strong>Pagamento recebido, obrigado.</strong> Enviámos o recibo para o seu email e entramos em contacto em 1 dia útil.";
+    document.querySelector("main .wrap")?.prepend(ok);
+    history.replaceState(null, "", location.pathname);
+  }
   const all = await services();
   const el = document.getElementById("services");
   el.innerHTML = all.length
     ? all.map((s) => `<div class="service">
         <h3>${esc(s.name)}</h3><div class="price">${eur(s.price)}</div><p>${esc(s.description)}</p>
         ${s.payUrl
-          ? `<a class="btn" href="${esc(s.payUrl)}" target="_blank" rel="noopener">Pagar agora</a><span class="note">Pagamento seguro via Salesforce Pay Now</span>`
+          ? `<a class="btn" href="${esc(s.payUrl)}" rel="noopener">Pagar agora</a><span class="note">Pagamento seguro via Stripe · cartão, MB WAY, Multibanco</span>`
           : `<a class="btn ghost" href="${meetUrl()}" target="_blank" rel="noopener">Pedir este serviço</a><span class="note">Pagamento online em breve</span>`}
       </div>`).join("")
     : `<div class="empty">Serviços em breve.</div>`;

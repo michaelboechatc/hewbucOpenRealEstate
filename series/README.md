@@ -9,7 +9,7 @@ Starter Suite turned out to have API access (tested October 2026), so the demo o
 | #  | Industry               | Demo company           | Status   | Publish date |
 |----|------------------------|------------------------|----------|--------------|
 | 00 | Overview / why Starter | —                      | Draft    | TBD          |
-| 01 | Real estate agency     | Casa Douro Imóveis     | Draft    | TBD (Friday) |
+| 01 | Real estate agency     | Casa Douro Imóveis     | v1 ready for review | 2026-10-30 |
 | 02 | Private clinic         | TBD                    | Idea     | TBD          |
 | 03 | Marketing agency       | TBD                    | Idea     | TBD          |
 | 04 | B2B distributor        | TBD                    | Idea     | TBD          |
@@ -29,8 +29,8 @@ series/
 ├── README.md               # this file
 ├── 00-overview/            # series intro article
 ├── 01-real-estate/
-│   ├── article.md          # draft with [SCREENSHOT: …] placeholders
-│   ├── setup-checklist.md  # manual UI steps, in order
+│   ├── article.md          # LinkedIn article, with [SCREENSHOT: …] placeholders
+│   ├── setup-checklist.md  # build + screenshot checklist (setup steps: docs/setup/)
 │   ├── data/               # CSVs, numbered in import order
 │   ├── templates/          # email templates (HTML)
 │   └── screenshots/        # captured during setup

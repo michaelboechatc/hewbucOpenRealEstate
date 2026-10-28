@@ -1,13 +1,14 @@
 // Publishing to portals.
 //
 // Imovirtual: official OLX Group Real Estate Partner API (https://developer.olxgroup.com/docs).
-//   Credentials come from the SSM secret "imovirtual-credentials" (JSON, see README).
-//   Without credentials every call runs in "dry-run" mode: nothing is sent, the payload
-//   is returned and the ad stays Draft. The payload shape and endpoints are a starting
-//   point. Align them with the OLX docs and taxonomy during partner onboarding.
+//   Needs the "imovirtual-credentials" secret and a connected account (/oauth/imovirtual/start).
+//   Until then every call runs in "dry-run" mode: nothing is sent, the payload is returned
+//   and the ad stays Draft. Attribute and category URNs must match the OLX taxonomy.
 //
 // Idealista / Casa SAPO / SUPERCASA / Website: no publishing API. They read the XML feed
 //   (GET /feed/{portal}.xml), so publish / update / remove only update Salesforce.
+
+import { olxConnected, olxRequest, OLX_SITE_URN } from "./olx.mjs";
 
 const FEED_PORTALS = ["Idealista", "Casa SAPO", "SUPERCASA", "Website"];
 
@@ -19,73 +20,81 @@ export async function sendToPortal(action, portal, listing, existing, cfg) {
   if (FEED_PORTALS.includes(portal)) {
     return { mode: "feed", status: action === "remove" ? "Removed" : "Published", url: existing?.url ?? null };
   }
-  if (portal === "Imovirtual") return imovirtual(action, listing, existing, cfg.imovirtual, cfg.agency);
+  if (portal === "Imovirtual") return imovirtual(action, listing, existing, cfg);
   throw new Error(`Unknown portal: ${portal}`);
 }
 
 // ---------- Imovirtual (OLX) ----------
-let olxToken = null; // { value, expiresAt }
+// Auth, tokens and webhooks live in olx.mjs. Adverts are processed asynchronously by OLX:
+// the API answers "TO_POST" and the URL / final status arrive later by webhook.
 
-async function olxAccessToken(c) {
-  if (olxToken && olxToken.expiresAt > Date.now() + 60_000) return olxToken.value;
-  const res = await fetch(c.tokenUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams(
-      c.refreshToken
-        ? { grant_type: "refresh_token", refresh_token: c.refreshToken, client_id: c.clientId, client_secret: c.clientSecret }
-        : { grant_type: "client_credentials", client_id: c.clientId, client_secret: c.clientSecret }
-    ),
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(`Imovirtual auth failed (${res.status}): ${JSON.stringify(body)}`);
-  olxToken = { value: body.access_token, expiresAt: Date.now() + (body.expires_in || 3600) * 1000 };
-  return olxToken.value;
+// OLX test-account rules (https://developer.olxgroup.com/docs/test-account): title starts with
+// [qatest-mercury], fixed description, at most 5 active adverts. On unless credentials say "testMode": false.
+export const OLX_TEST_TITLE = "[qatest-mercury]";
+export const OLX_TEST_DESCRIPTION =
+  "Este anúncio é um teste e será removido em breve. Lamentamos caso o tenha encontrado na sua pesquisa e obrigado pela sua compreensão!";
+export const OLX_TEST_MAX_ACTIVE = 5;
+export const olxTestMode = (c) => !c || c.testMode !== false;
+
+// Approximate zone centres (exact: false), since the demo stores no coordinates
+const ZONE_COORDS = {
+  "Porto Centro": [41.1496, -8.6109],
+  Boavista: [41.1579, -8.6291],
+  "Foz do Douro": [41.1527, -8.6744],
+  Matosinhos: [41.1844, -8.6963],
+  Maia: [41.2357, -8.6199],
+  "Vila Nova de Gaia": [41.1239, -8.6118],
+};
+
+// Category URNs follow the OLX taxonomy; confirm them for Imovirtual during onboarding
+function olxCategory(l) {
+  const kind = { Apartment: "apartments", House: "houses", Commercial: "commercial-properties", Land: "terrains" }[l.propertyType] || "apartments";
+  return `urn:concept:${kind}-for-${l.operation === "rent" ? "rent" : "sale"}`;
 }
 
-function imovirtualPayload(l, agency) {
+export function imovirtualPayload(l, agency, test) {
+  const [lat, lon] = ZONE_COORDS[l.zone] || ZONE_COORDS["Porto Centro"];
   return {
+    site_urn: OLX_SITE_URN,
+    category_urn: olxCategory(l),
+    title: test ? `${OLX_TEST_TITLE} ${l.title}`.slice(0, 70) : l.title,
+    description: test ? OLX_TEST_DESCRIPTION : l.description.pt,
     custom_fields: { id: l.reference, reference_id: l.reference },
-    title: l.title,
-    description: l.description.pt,
-    category_urn: null, // from the OLX taxonomy, e.g. apartments for sale / rent
-    price: { value: l.price, currency: "EUR" },
-    location: { postal_code: l.postalCode, exact: false },
+    location: { lat, lon, exact: false },
+    images: [],
     attributes: [
-      { urn: "rooms_num", value: l.bedrooms },
-      { urn: "m", value: l.grossArea },
-      { urn: "energy_certificate", value: l.energyRating },
+      { urn: "urn:concept:price", value: String(l.price ?? "") },
+      { urn: "urn:concept:currency", value: "urn:concept:eur" },
+      ...(l.bedrooms != null ? [{ urn: "urn:concept:number-of-rooms", value: `urn:concept:${l.bedrooms}` }] : []),
+      ...(l.grossArea != null ? [{ urn: "urn:concept:gross-area-m2", value: String(l.grossArea) }] : []),
+      ...(l.netArea != null ? [{ urn: "urn:concept:net-area-m2", value: String(l.netArea) }] : []),
+      ...(l.energyRating ? [{ urn: "urn:concept:energy-certificate", value: l.energyRating }] : []),
     ],
     contact: { name: agency.name, email: agency.email, phone: agency.phone },
   };
 }
 
-async function imovirtual(action, listing, existing, c, agency) {
-  const payload = action === "remove" ? null : imovirtualPayload(listing, agency);
-  const configured = c && c.apiUrl && c.tokenUrl && c.clientId && c.clientSecret;
-  if (!configured) {
+async function imovirtual(action, listing, existing, cfg) {
+  const c = cfg.imovirtual;
+  const payload = action === "remove" ? null : imovirtualPayload(listing, cfg.agency, olxTestMode(c));
+  if (!olxConnected(c, cfg.imovirtualToken)) {
     return { mode: "dry-run", status: action === "remove" ? "Removed" : "Draft", url: existing?.url ?? null, payload };
   }
 
-  const token = await olxAccessToken(c);
-  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(c.apiKey ? { "X-API-KEY": c.apiKey } : {}) };
-  const remoteId = existing?.remoteId; // OLX advert id, kept after the first publish
-  let res;
-  if (action === "publish" || !remoteId) {
-    res = await fetch(`${c.apiUrl}/adverts`, { method: "POST", headers, body: JSON.stringify(payload) });
-  } else if (action === "update") {
-    res = await fetch(`${c.apiUrl}/adverts/${remoteId}`, { method: "PUT", headers, body: JSON.stringify(payload) });
+  const remoteId = existing?.remoteId; // OLX advert uuid, kept after the first publish
+  let body;
+  if (action === "remove") {
+    if (remoteId) body = await olxRequest(cfg, "POST", `/advert/v1/${remoteId}/deactivate`); // test rules: deactivate, don't delete
+  } else if (remoteId) {
+    body = await olxRequest(cfg, "PUT", `/advert/v1/${remoteId}`, payload);
   } else {
-    res = await fetch(`${c.apiUrl}/adverts/${remoteId}`, { method: "DELETE", headers });
+    body = await olxRequest(cfg, "POST", "/advert/v1", payload);
   }
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(`Imovirtual ${action} failed (${res.status}): ${JSON.stringify(body).slice(0, 200)}`);
-  // Ads are moderated, so the public URL usually arrives later via webhook
   return {
-    mode: "live",
-    status: action === "remove" ? "Removed" : "Draft",
-    url: body.url || existing?.url || null,
-    remoteId: body.uuid || body.id || remoteId || null,
+    mode: olxTestMode(c) ? "live-test" : "live",
+    status: action === "remove" ? "Removed" : "Draft", // "Published" + URL come by webhook
+    url: existing?.url || null,
+    remoteId: body?.data?.uuid || remoteId || null,
     response: body,
   };
 }

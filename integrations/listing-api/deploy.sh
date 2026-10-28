@@ -7,6 +7,7 @@
 #   $SSM_PREFIX/sf-private-key   JWT signing key  (from ~/.config/casa-douro-listing-api/server.key)
 #   $SSM_PREFIX/api-key          x-api-key for /listings, /publish, /leads   (random)
 #   $SSM_PREFIX/feed-token       token for /feed/*.xml and /webhooks/*       (random)
+#   $SSM_PREFIX/olx-webhook-secret  Notification secret for the OLX app          (random)
 #   $SSM_PREFIX/sf-client-id     consumer key of the "Casa Douro Listing API" External Client App
 #   $SSM_PREFIX/imovirtual-credentials  OLX partner credentials (JSON); set with ./set-secret.sh
 set -euo pipefail
@@ -44,6 +45,7 @@ put_secret api-key "$(openssl rand -hex 24)"
 put_secret feed-token "$(openssl rand -hex 16)"
 put_secret sf-client-id "not-set"
 put_secret imovirtual-credentials "null"
+put_secret olx-webhook-secret "$(openssl rand -hex 24)"
 
 # 3. Package code
 KEY="listing-api/$(date +%Y%m%d%H%M%S).zip"

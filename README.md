@@ -16,7 +16,7 @@ The demo agency is fictional: *Casa Douro Imóveis*, Porto. All people, emails a
 | **Automation** | Signing a deal reserves the property, closing it marks it Sold / Rented, editing a property re-queues its portal ads |
 | **Portal publications** | One record per property per portal (Idealista, Imovirtual, Casa SAPO, SUPERCASA, Website) with URL, portal ID, views, leads and sync flags |
 | **Listing API** (`integrations/listing-api`) | AWS Lambda: portal sync every 15 min, XML feeds, lead intake, portal webhooks, and a **"Meet me"** button that books a call in Salesforce |
-| **Agency website** (`site/`) | Branded static site on CloudFront + S3 (PT-PT): listings with filters, property pages with Meet me, services with **Pay Now** buttons. Public fields only |
+| **Agency website** (`site/`) | Branded static site on CloudFront + S3 (PT-PT): listings with filters, property pages with Meet me, services with **Pagar agora** buttons (Stripe or Pay Now payment links). Public fields only |
 | **Brand kit** (`brand/`) | Logo, mark, colours, type and tone of voice for the demo agency |
 | **Demo data** (`series/01-real-estate/data`) | 10 accounts, 14 contacts, 9 properties, 6 agency services with prices, 20 leads, 8 deals, 7 portal ads |
 
@@ -32,7 +32,15 @@ These were checked in a real Starter trial (October 2026). Your org may differ.
 - **25 custom fields per object** and only one custom object (used by Knowledge). Properties use Product, portal ads use Asset.
 - **No Connected Apps**, but External Client Apps work. The Lambda logs in through one.
 - **No custom code (Apex)** in practice. Integrations run outside Salesforce.
-- **Commerce = "Pay Now" store** (payment links), not a browsable catalogue.
+- **Commerce = "Pay Now" store** (payment links), not a browsable catalogue, and not available in every country. A Portugal org showed "Commerce Stores are currently not available in your country or region", so the demo uses Stripe Payment Links.
+
+## Implementation guide
+
+- **[docs/setup/README.md](docs/setup/README.md):** step by step, from an empty trial to CRM, listing API, website, Stripe payments and Imovirtual.
+- **[docs/setup/KEYS.md](docs/setup/KEYS.md):** every key and secret, where it comes from, where it's stored and how to rotate it.
+- **[docs/setup/URLS.md](docs/setup/URLS.md):** API endpoints, URLs to register with OLX and Stripe, consoles and vendor documentation.
+
+The short version is below.
 
 ## Install
 
@@ -79,7 +87,9 @@ Deploy the listing API first (the site reads its URL), then:
 SF_ORG=starter-demo ./site/deploy.sh
 ```
 
-It exports the public listings and services from Salesforce, uploads the site and prints its `https://…cloudfront.net` address. To sell a service online, create a Pay Now payment link in Salesforce Commerce and paste it into that service's **Display URL** field; the button switches from "Pedir este serviço" to "Pagar agora" on the next deploy (or immediately, once the live API is connected).
+Payment links aren't in the demo CSVs (they belong to your own Stripe account), so the buttons read "Pedir este serviço" until you add yours.
+
+It exports the public listings and services from Salesforce, uploads the site and prints its `https://…cloudfront.net` address. To sell a service online, create a payment link (Stripe Payment Links, or Salesforce Pay Now where available) and paste it into that service's **Display URL** field. For Stripe, set the link's after-payment redirect to `https://<your site>/servicos.html?pago=1` to show a thank-you message; the button switches from "Pedir este serviço" to "Pagar agora" on the next deploy (or immediately, once the live API is connected).
 
 ## Repo layout
 

@@ -7,7 +7,8 @@
 import { createHash } from "node:crypto";
 import { soqlString } from "./salesforce.mjs";
 import { readyListings, listingById } from "./listings.mjs";
-import { sendToPortal, portalListingId } from "./portals.mjs";
+import { sendToPortal, portalListingId, olxTestMode, OLX_TEST_MAX_ACTIVE } from "./portals.mjs";
+import { olxConnected } from "./olx.mjs";
 
 const LIVE_STATES = ["Ready to Publish", "Published"];
 const MAX_PER_RUN = 50;
@@ -62,8 +63,25 @@ export async function runSync(sf, cfg, { dryRun = false, property = null } = {})
     return summary;
   }
 
+  // OLX test account: never more than 5 active Imovirtual adverts
+  const olx = cfg.imovirtual;
+  const olxLive = olxConnected(olx, cfg.imovirtualToken);
+  let olxActive = 0;
+  if (olxLive && olxTestMode(olx)) {
+    const active = await sf.query("SELECT Description FROM Asset WHERE Portal__c = 'Imovirtual' AND Portal_Status__c != 'Removed'");
+    olxActive = active.filter((a) => remoteIdFrom(a)).length;
+  }
+
   for (const job of jobs.slice(0, MAX_PER_RUN)) {
     const ref = job.listing?.reference || job.ref;
+    if (olxLive && olxTestMode(olx) && job.portal === "Imovirtual" && job.action === "publish" && !(job.asset && remoteIdFrom(job.asset))) {
+      if (olxActive >= OLX_TEST_MAX_ACTIVE) {
+        summary.skip++;
+        summary.results.push({ action: "skip", portal: job.portal, ref, reason: `OLX test account limit: ${OLX_TEST_MAX_ACTIVE} active adverts` });
+        continue;
+      }
+      olxActive++;
+    }
     const extId = job.asset?.Portal_Listing_Id__c || portalListingId(job.portal, ref);
     const now = new Date().toISOString();
     try {

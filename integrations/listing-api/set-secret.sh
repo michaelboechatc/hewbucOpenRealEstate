@@ -3,13 +3,18 @@
 # or in shell history.
 #
 #   ./set-secret.sh sf-client-id             # consumer key from Salesforce (External Client App)
-#   ./set-secret.sh imovirtual-credentials   # OLX partner credentials, as one line of JSON:
-#       {"apiUrl":"...","tokenUrl":"...","clientId":"...","clientSecret":"...","apiKey":"...","refreshToken":"..."}
+#   ./set-secret.sh imovirtual-credentials   # OLX app credentials, as one line of JSON:
+#       {"clientId":"...","clientSecret":"...","apiKey":"...","webhookSecret":"..."}
 set -euo pipefail
 NAME="${1:?Usage: ./set-secret.sh <sf-client-id|imovirtual-credentials|api-key|feed-token>}"
 PROFILE="${AWS_PROFILE:-default}"
 REGION="${REGION:-eu-central-1}"
 SSM_PREFIX="/casa-douro/listing-api"
+case "$NAME" in
+  sf-client-id|imovirtual-credentials|api-key|feed-token) ;;
+  *) echo "Unknown secret name. Use one of: sf-client-id, imovirtual-credentials, api-key, feed-token."
+     echo "Pass only the name here; you'll paste the value at the hidden prompt."; exit 1 ;;
+esac
 
 read -rsp "Value for $NAME (hidden): " VALUE; echo
 [ -n "$VALUE" ] || { echo "Empty value, nothing saved."; exit 1; }

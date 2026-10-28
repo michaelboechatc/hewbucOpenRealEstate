@@ -9,6 +9,9 @@
 //   POST /leads    {…lead}               x-api-key   create a Lead (website, email parser, etc.)
 //   GET  /feed/{portal}.xml?token=…      feed token  XML feed that portals pull
 //   POST /webhooks/{portal}?token=…      feed token  portal events: new lead, ad status / URL
+//   POST /webhooks/olx                   x-signature OLX (Imovirtual) notifications, answered at once, processed async
+//   GET  /oauth/imovirtual/start?token=… feed token  connect the Imovirtual account (redirects to OLX)
+//   GET  /oauth/imovirtual/callback      OLX state   OLX redirects here; the code is exchanged and saved
 //   GET  /meet?listing=CD-…              public      "Meet me" page: visitor requests a call
 //   GET  /meet/button.js                 public      embeddable "Meet me" button
 //   POST /meet                           public      creates Lead + Salesforce Event, returns .ics invite
@@ -17,17 +20,20 @@
 // EventBridge invokes the handler with {"source":"casa-douro.schedule"} to run the sync.
 import { timingSafeEqual } from "node:crypto";
 import { SSMClient, GetParametersCommand } from "@aws-sdk/client-ssm";
+import { LambdaClient, InvokeCommand } from "@aws-sdk/client-lambda";
 import { salesforce, soqlString } from "./salesforce.mjs";
 import { readyListings, listingById, toXmlFeed, PORTALS } from "./listings.mjs";
 import { slug, portalListingId } from "./portals.mjs";
 import { planSync, runSync } from "./sync.mjs";
+import { olxConfigured, olxState, olxStateValid, olxAuthorizeUrl, olxExchangeCode, olxSignatureValid, olxEventToAsset } from "./olx.mjs";
 import { meetPage, buttonScript, bookMeeting } from "./meet.mjs";
 import { PUBLIC_LISTING_SOQL, PUBLIC_SERVICE_SOQL, toPublicListing, toPublicService } from "./public.mjs";
 
 const ssm = new SSMClient({});
 let cfg = null;
 
-const SECRETS = ["sf-private-key", "sf-client-id", "api-key", "feed-token", "imovirtual-credentials"];
+const SECRETS = ["sf-private-key", "sf-client-id", "api-key", "feed-token", "imovirtual-credentials", "imovirtual-token", "olx-webhook-secret"];
+const lambda = new LambdaClient({});
 
 async function loadConfig() {
   if (cfg) return cfg;
@@ -50,6 +56,14 @@ async function loadConfig() {
     apiKey: get("api-key"),
     feedToken: get("feed-token"),
     imovirtual,
+    olxWebhookSecret: get("olx-webhook-secret") || imovirtual?.webhookSecret || null,
+    imovirtualToken: (() => {
+      try {
+        return JSON.parse(get("imovirtual-token") || "null");
+      } catch {
+        return null;
+      }
+    })(),
     agency: {
       name: process.env.AGENCY_NAME,
       ami: process.env.AGENCY_AMI,
@@ -60,6 +74,12 @@ async function loadConfig() {
   return cfg;
 }
 
+const esc = (v) => String(v).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+const html = (status, title, text) => ({
+  statusCode: status,
+  headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+  body: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><body style="font-family:system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem;color:#2A2522"><h1 style="color:#7A2E2E">${esc(title)}</h1><p>${esc(text)}</p></body>`,
+});
 const json = (status, body) => ({ statusCode: status, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const same = (a, b) => !!a && !!b && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const portalFromSlug = (s) => PORTALS.find((p) => slug(p) === decodeURIComponent(s).toUpperCase().replace(/\s+/g, "-"));
@@ -71,6 +91,14 @@ export async function handler(event) {
     const summary = await runSync(salesforce(c.sf), c);
     console.log(JSON.stringify({ sync: summary }));
     return summary;
+  }
+
+  // OLX notification, handed over by POST /webhooks/olx
+  if (event.source === "casa-douro.olx-event") {
+    const c = await loadConfig();
+    const r = await applyOlxEvent(salesforce(c.sf), event.detail);
+    console.log(JSON.stringify({ olxEvent: event.detail?.event_type, objectId: event.detail?.object_id, result: r }));
+    return r;
   }
 
   const method = event.requestContext?.http?.method || "GET";
@@ -88,6 +116,7 @@ export async function handler(event) {
 
   try {
     if (path === "/health") return json(200, { ok: true });
+    if (method === "HEAD") return { statusCode: 200 }; // URL checks by portals
 
     const c = await loadConfig();
     const sf = salesforce(c.sf);
@@ -125,6 +154,35 @@ export async function handler(event) {
     if (method === "POST" && path === "/meet") {
       const r = await bookMeeting(sf, body, c.agency);
       return json(r.status, r.body);
+    }
+
+    // --- OLX (Imovirtual): webhook must answer 2xx within 2 s, so it's queued to an async run
+    if (method === "POST" && path === "/webhooks/olx") {
+      // OLX's "Test Callback" may send a bare ping: acknowledge anything without an advert in it
+      if (!body.object_id || !body.transaction_id) return json(200, { ok: true });
+      if (!olxSignatureValid(c.olxWebhookSecret, body, headers["x-signature"])) return json(401, { error: "Invalid signature" });
+      await lambda.send(new InvokeCommand({
+        FunctionName: process.env.AWS_LAMBDA_FUNCTION_NAME,
+        InvocationType: "Event",
+        Payload: Buffer.from(JSON.stringify({ source: "casa-douro.olx-event", detail: body })),
+      }));
+      return json(200, { received: body.transaction_id });
+    }
+
+    // --- OLX (Imovirtual): connect the agency account
+    if (method === "GET" && path === "/oauth/imovirtual/start") {
+      if (!feedOk) return json(401, { error: "Invalid token" });
+      if (!olxConfigured(c.imovirtual)) return json(400, { error: "Save imovirtual-credentials (clientId, clientSecret, apiKey) first" });
+      return { statusCode: 302, headers: { Location: olxAuthorizeUrl(c.imovirtual, olxState(c.feedToken)), "Cache-Control": "no-store" } };
+    }
+    if (method === "GET" && path === "/oauth/imovirtual/callback") {
+      if (!qs.code && !qs.state && !qs.error) return html(200, "Casa Douro · Imovirtual", "Endereço de retorno da ligação à Imovirtual. Pronto.");
+      if (!olxStateValid(c.feedToken, qs.state)) return html(400, "Ligação inválida ou expirada", "Volte a iniciar a ligação à Imovirtual.");
+      if (!qs.code) return html(400, "Sem código de autorização", qs.error_description || qs.error || "A Imovirtual não enviou um código.");
+      if (!olxConfigured(c.imovirtual)) return html(400, "Credenciais em falta", "Guarde primeiro imovirtual-credentials.");
+      const t = await olxExchangeCode(c.imovirtual, qs.code);
+      c.imovirtualToken = t;
+      return html(200, "Imovirtual ligada", `Conta ligada. Permissões: ${t.scope || "n/d"}. Pode fechar esta página.`);
     }
 
     // --- portal webhooks (leads, ad status)
@@ -193,6 +251,17 @@ async function handleWebhook(sf, portal, e) {
     return lead;
   }
   return { ignored: true };
+}
+
+// OLX advert notification → Portal Publication (Asset). The OLX uuid is kept as "remoteId:<uuid>" in Asset.Description.
+async function applyOlxEvent(sf, e) {
+  if (!e?.object_id) return { ignored: "no object_id" };
+  // Description is a long text field (not filterable), so match in code; one agency has few Imovirtual ads
+  const rows = await sf.query("SELECT Id, Description FROM Asset WHERE Portal__c = 'Imovirtual'");
+  const a = rows.find((r) => (r.Description || "").includes(`remoteId:${e.object_id}`));
+  if (!a) return { ignored: "no matching Imovirtual publication" };
+  await sf.update("Asset", a.Id, olxEventToAsset(e));
+  return { updated: a.Id };
 }
 
 async function createLead(sf, l) {

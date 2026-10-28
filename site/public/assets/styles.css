@@ -110,3 +110,5 @@ footer.site { border-top: 1px solid var(--line); padding: 28px 0 40px; color: va
 footer.site .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 .demo-note { font-size: 12px; opacity: .8; }
 .empty { padding: 40px; text-align: center; color: var(--muted); background: var(--card); border-radius: var(--radius); }
+
+.paid { margin: 24px 0 0; padding: 14px 18px; border-radius: 10px; background: color-mix(in srgb, var(--rio, #1F4E5F) 12%, transparent); border-left: 4px solid var(--rio, #1F4E5F); }

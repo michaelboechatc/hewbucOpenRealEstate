@@ -1,124 +1,60 @@
-# Casa Douro Imóveis — Starter Suite setup checklist
+# Casa Douro Imóveis: build and screenshot checklist
 
-Do these steps in order in a fresh trial. Time each step to cite real numbers in the article.
-📸 = take a screenshot for the article (save to `screenshots/` with the step number, for example `03-pipeline-stages.png`).
+How to set it up: [docs/setup/README.md](../../docs/setup/README.md).
+This list is for the article: run the build, check each result and capture the screenshots.
 
-Fields marked *verify* may differ in your Starter release. Note what you find.
+📸 = screenshot for the article. Save it to `screenshots/` at full resolution (1440 px wide or more), named with its number, e.g. `03-deal-path.png`.
 
----
+## Build (time each step for the article)
 
-## 0. Company basics (~3 min)
+- [ ] Salesforce: deploy `force-app`, assign permission sets, seed data. Time: ____ min
+- [ ] Listing API on AWS deployed, Consumer Key saved, `/public/listings` returns JSON. Time: ____ min
+- [ ] Website deployed. Time: ____ min
+- [ ] Stripe: 6 products + 6 payment links, links on the services' *Display URL*. Time: ____ min
+- [ ] Imovirtual: OLX app created (approval pending / approved / connected)
 
-- [ ] Setup → Company Information: name `Casa Douro Imóveis`, locale `Portuguese (Portugal)` or `English (Portugal)`, currency `EUR`, time zone `Europe/Lisbon`
-- [ ] Add your logo (optional)
-- [ ] 📸 Starter home / guided setup screen
+## Salesforce screenshots
 
-## 1. Lead sources (~2 min)
+| # | Screen | What to show |
+|---|---|---|
+| 01 | Property (Products) | *Missing for Portals* filled in on a property that isn't ready (e.g. `CD-2026-031`: energy rating, certificate, photos, usage license) |
+| 02 | Property, ready | Same section empty, Listing Status *Published*, related Portal Publications with URL / status |
+| 03 | Deal with Path | Stage path + guidance panel, Deal Type, commission + VAT fields |
+| 04 | Verification Checklist | The screen flow open on a rental deal (tenant checks) |
+| 05 | Validation in action | Trying to move a deal to *Contract Signed* with the checklist incomplete (error message) |
+| 06 | Leads list | Lead Source column: Idealista, Imovirtual, Website… |
+| 07 | Meet me result | The Event in the agent's calendar + the Lead with *Property of Interest* |
 
-Leads → Lead Source picklist. Replace the defaults with:
+## Website and payments
 
-- `Idealista`
-- `Imovirtual`
-- `Website`
-- `Referral`
-- `Walk-in`
-- `Phone`
+| # | Screen | What to show |
+|---|---|---|
+| 10 | Home page | Hero + featured listings (light mode) |
+| 11 | Property page | Energy badge, details, **Meet me** button |
+| 12 | Services page | "Pagar agora" buttons |
+| 13 | Stripe checkout | Test mode, MB WAY / Multibanco visible (blur nothing personal: use fake data) |
+| 14 | Back on site | "Pagamento recebido, obrigado." |
 
-## 2. Custom fields (~8 min) — *verify custom fields are available in Starter*
+## Integration
 
-**On Lead**
+| # | Screen | What to show |
+|---|---|---|
+| 20 | Architecture | `docs/architecture.png` (already made) |
+| 21 | Sync plan | Terminal: `curl … /sync/plan` output, or the Lambda log of one sync run |
+| 22 | Imovirtual | OLX app page (status) or, once live, the `[qatest-mercury]` test ad |
 
-| Label            | Type     | Values |
-|------------------|----------|--------|
-| Interest Type    | Picklist | Buy, Sell, Rent, Invest |
-| Budget (€)       | Currency | — |
-| Preferred Area   | Picklist | Porto Centro, Foz do Douro, Boavista, Matosinhos, Vila Nova de Gaia, Maia |
-| Property Type    | Picklist | Apartment, House, Land, Commercial |
+## Clean up after screenshots
 
-**On Opportunity**
-
-| Label            | Type     | Values |
-|------------------|----------|--------|
-| Deal Type        | Picklist | Buy, Sell, Rent |
-| Property Ref     | Text(20) | for example `CD-2026-014` |
-| Property Type    | Picklist | Apartment, House, Land, Commercial |
-| Commission (%)   | Percent  | — |
-
-- [ ] Add the new fields to the page layouts
-- [ ] 📸 Lead record with custom fields
-
-## 3. Pipeline stages (~5 min)
-
-Opportunity → Stage picklist. Replace the defaults with:
-
-| Stage                | Probability | Meaning |
-|----------------------|-------------|---------|
-| New Enquiry          | 10%         | First contact, need qualified |
-| Viewing Scheduled    | 25%         | Visit booked |
-| Offer Made           | 50%         | Buyer made an offer |
-| Negotiation          | 70%         | Price and terms agreed in principle |
-| CPCV Signed          | 90%         | Promissory contract (Contrato-Promessa) signed |
-| Closed Won — Escritura | 100%      | Deed signed |
-| Closed Lost          | 0%          | — |
-
-- [ ] 📸 Pipeline (Kanban) view of opportunities
-
-## 4. Import data (~8 min)
-
-Follow `../shared/import-guide.md`:
-
-- [ ] `data/01-accounts.csv`
-- [ ] `data/02-contacts.csv`
-- [ ] `data/03-leads.csv`
-- [ ] Opportunities: create from `data/04-opportunities.csv` by hand, or convert 3–4 leads
-- [ ] 📸 Data Import Wizard mapping screen
-- [ ] 📸 Leads list view after import
-
-## 5. Web-to-lead form (~5 min)
-
-- [ ] Setup → Web-to-Lead (or Starter's lead capture form): fields First Name, Last Name, Email, Phone, Interest Type, Preferred Area, Budget, Description
-- [ ] Lead Source default: `Website`
-- [ ] Save the generated HTML to `templates/web-to-lead.html` (the form posts to Salesforce directly, so it works without API access)
-- [ ] 📸 Form builder
-
-## 6. Email template (~5 min)
-
-- [ ] Create an email template from `templates/email-new-listings.html` (name: `New listings in your area`)
-- [ ] Send a test to yourself
-- [ ] 📸 Template in the editor and in your inbox
-
-## 7. Email campaign (optional, ~5 min) — *verify Starter marketing features*
-
-- [ ] Create a segment: Leads where Interest Type = Buy and Preferred Area = Foz do Douro
-- [ ] Send `New listings in your area` to that segment
-- [ ] 📸 Campaign results screen
-
-## 8. Dashboard (~8 min)
-
-Create the report first, then add each one to a dashboard called `Agency Overview`:
-
-- [ ] **Pipeline by stage**: Opportunities grouped by Stage, sum of Amount (bar chart)
-- [ ] **Leads by source**: Leads grouped by Lead Source, count (donut)
-- [ ] **Deals closing this month**: Opportunities with Close Date = this month (table)
-- [ ] **Commission forecast**: Opportunities with Amount × Commission (%) (metric). *Verify formula support; fall back to Amount if not available*
-- [ ] 📸 Finished dashboard (this is the article's hero image)
-
-## 9. Day-in-the-life walkthrough (~5 min)
-
-Run this live and screenshot each step:
-
-1. [ ] Submit the web form as "Inês Carvalho" interested in a T2 in Matosinhos
-2. [ ] Lead shows up in the list → log a call
-3. [ ] Convert the lead → opportunity at `Viewing Scheduled`
-4. [ ] Move to `Offer Made`, then `CPCV Signed`
-5. [ ] Check that the dashboard updated
-
----
-
-**Total time:** ______ min (record for the article)
+- [ ] Delete test leads and events you created (e.g. "Teste Meet Me")
+- [ ] Deactivate Imovirtual test ads (OLX rule: at most 5 active)
+- [ ] Refund or ignore Stripe test payments (sandbox, nothing is charged)
 
 ## Findings log
 
-Write down anything surprising (missing features, workarounds, nice touches). These make the best "Where it stops" content.
+Anything surprising (limits, workarounds, nice touches) is good material for "Where it stops":
 
-- 
+- Pay Now store: "Commerce Stores are currently not available in your country or region" (Portugal org)
+- Lead.MobilePhone has no field access in Starter: use Phone
+- Connected Apps blocked; External Client Apps work
+- Asset.Description is a long text field, so it can't be used in a query filter
+-

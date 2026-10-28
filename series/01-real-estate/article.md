@@ -94,9 +94,9 @@ Every listing gets a **Meet me** link or button for the website. A buyer picks a
 
 ### 7. Selling services, not houses
 
-Starter includes Commerce, but only one store type: **Pay Now**, which works through payment links rather than an online catalogue. You can't browse houses there.
+Starter includes Commerce, but only one store type: **Pay Now**, payment links rather than an online catalogue. I created the store, and Salesforce then told me: *"Commerce Stores are currently not available in your country or region."* Not in Portugal, not yet.
 
-It fits agency services well, though: valuation report (€150), photos + virtual tour (€290), energy certificate arranged (€180), home staging (€350), a premium portal boost (€99). Each service is a product in Salesforce, and its payment link is stored on the product, so the website always shows the current price and link. [UPDATE AFTER STORE IS SET UP]
+So the checkout moved to **Stripe Payment Links**, and Salesforce still owns the offer. Valuation report (€150), photos + virtual tour (€290), energy certificate arranged (€180), home staging (€350), deep clean (€220), premium portal boost (€99): each is a product in Salesforce with its price and its payment link. The website reads both from there, so changing a price or a link is a Salesforce edit, not a website change. Buyers pay by card, **MB WAY** or Multibanco and land back on the site with a thank-you message.
 
 ### 8. A branded website for about €0 a month
 
@@ -124,10 +124,10 @@ For a 5-agent agency (my estimate, check current prices):
 |---|---|
 | Salesforce Starter, 5 users × €25 | €125 |
 | AWS (Lambda, CloudFront, S3, logs) | ~€0–2, inside the free tier |
-| Pay Now fees | a % per sale, only when you sell |
+| Stripe fees | a % per sale, only when you sell |
 | Domain | ~€2 |
 
-**About €130 a month** for CRM, website, portal sync and online payments. Portal subscriptions (Idealista, Imovirtual…) are extra, as they are for every agency. Pro Suite would be €500 for the same five people.
+**About €130 a month** for CRM, website, portal sync and online payments (plus Stripe's fee per sale). Portal subscriptions (Idealista, Imovirtual…) are extra, as they are for every agency. Pro Suite would be €500 for the same five people.
 
 ## Where it stops
 
@@ -137,6 +137,7 @@ Starter fits a small agency today. Know the limits:
 - **No property object.** Using Product works, but an agency with hundreds of listings and photo galleries will outgrow it.
 - **Integrations live outside.** You'll need someone comfortable with a bit of cloud code, or a no-code tool like Make or n8n.
 - **Portal access is a business problem, not a technical one.**
+- **Pay Now isn't available everywhere.** In Portugal the store can't be used yet, so payments go through Stripe.
 - **No sandbox.** You change the live org, so keep everything in source control (this repo is exactly that).
 
 When you hit those walls, Pro Suite is the next step.
