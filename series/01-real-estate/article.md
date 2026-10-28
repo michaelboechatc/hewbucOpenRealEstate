@@ -1,7 +1,7 @@
 # I built a real estate agency CRM on Salesforce's cheapest plan. Here's what it can (and can't) do.
 
 > **v1 draft for LinkedIn, Friday.** ~1,600 words. Hero image: `docs/architecture.png` or the website home page.
-> `[SCREENSHOT: …]` = image to capture. `[REPO LINK]` = the public GitHub repo. Demo site: https://d34kq6ap6miean.cloudfront.net
+> `[SCREENSHOT: …]` = image to capture. Repo: https://github.com/michaelboechatc/startersfrealestate (private until publishing). Demo site: https://d34kq6ap6miean.cloudfront.net
 
 ---
 
@@ -9,7 +9,7 @@ Most small agencies I talk to in Portugal run on Idealista emails, a shared spre
 
 So I tested it. I took **Salesforce Starter Suite**, the entry plan for small teams, and built a working setup for a fictional five-agent agency in Porto: *Casa Douro Imóveis*.
 
-Everything is in a public repo, so you can deploy it to your own trial in about 15 minutes: **[REPO LINK]**
+Everything is in a public repo, so you can deploy it to your own trial in about 15 minutes: **https://github.com/michaelboechatc/startersfrealestate**
 
 [SCREENSHOT: deal record with Path guidance and the Verification Checklist button]
 
@@ -144,7 +144,7 @@ When you hit those walls, Pro Suite is the next step.
 
 ## Try it yourself
 
-The repo has the Salesforce metadata, demo data (fictional, all of it), the Lambda, the website, the brand kit, the architecture diagram and a step-by-step install guide: **[REPO LINK]**
+The repo has the Salesforce metadata, demo data (fictional, all of it), the Lambda, the website, the brand kit, the architecture diagram and a step-by-step install guide: **https://github.com/michaelboechatc/startersfrealestate**
 
 Live demo site: **https://d34kq6ap6miean.cloudfront.net** [OR CUSTOM DOMAIN]
 

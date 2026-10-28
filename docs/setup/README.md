@@ -31,7 +31,7 @@ You can stop after any step. The Salesforce part works on its own. Without step 
 | OpenSSL | `openssl version` | preinstalled on macOS / Linux |
 
 ```sh
-git clone <this repo> && cd StarterSuitePackages
+git clone https://github.com/michaelboechatc/startersfrealestate.git && cd startersfrealestate
 ```
 
 > **Use a fresh trial.** Deploying replaces the Opportunity stages and Lead Sources with the real estate ones.
