@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Regression test for the whole kit: Salesforce org, listing API, website, payments.
-// Read-only: it never creates or changes records. Write attempts are ones that MUST be refused
-// (validation rules), and POSTs are invalid or honeypot requests that create nothing.
+// Most checks are read-only: write attempts are ones that MUST be refused (validation rules),
+// and POSTs are invalid or honeypot requests that create nothing. The "End-to-end" group creates
+// temporary "[regression] …" records (account, property, ad, deal, lead, event) and deletes them.
 //
-//   SF_ORG=starter-demo node scripts/test/regression.mjs
+//   SF_ORG=starter-demo node scripts/test/regression.mjs              # everything
+//   SF_ORG=starter-demo node scripts/test/regression.mjs --read-only  # skip the end-to-end group
 //
 // Optional: AWS_PROFILE (default "default"), REGION (default eu-central-1),
 //           API_STACK (casa-douro-listing-api), SITE_STACK (casa-douro-site), SSM_PREFIX (/casa-douro/listing-api)
@@ -20,6 +22,7 @@ const REGION = process.env.REGION || "eu-central-1";
 const API_STACK = process.env.API_STACK || "casa-douro-listing-api";
 const SITE_STACK = process.env.SITE_STACK || "casa-douro-site";
 const SSM = process.env.SSM_PREFIX || "/casa-douro/listing-api";
+const READ_ONLY = process.argv.includes("--read-only");
 
 // ---------- helpers ----------
 const results = [];
@@ -274,6 +277,79 @@ await test("CORS allows the website origin", async () => {
   const allow = r.headers.get("access-control-allow-origin");
   assert(allow === "*" || allow === SITE, `allow-origin: ${allow}`);
 });
+
+// ---------- End-to-end (temporary records) ----------
+// These create records named "[regression] …" and delete them at the end, even when a check fails.
+// Skip them with --read-only.
+if (!READ_ONLY) {
+  group("End-to-end (temporary records, deleted afterwards)");
+  const tag = `[regression] ${new Date().toISOString().slice(0, 16)}`;
+  const create = (sobject, values) => sfJson(["data", "create", "record", "-s", sobject, "-v", values]).result.id;
+  const update = (sobject, id, values) => sfJson(["data", "update", "record", "-s", sobject, "-i", id, "-v", values]);
+  const remove = (sobject, id) => sfJson(["data", "delete", "record", "-s", sobject, "-i", id], { allowFail: true });
+
+  await test("Flows: property edit re-queues ads; signed deal reserves, closed rental rents", () => {
+    const made = []; // [sobject, id], deleted in reverse order
+    try {
+      const account = create("Account", `Name='${tag} owner'`);
+      made.push(["Account", account]);
+      // IsActive=false keeps it out of the website, feeds and portal sync
+      const property = create("Product2", `Name='${tag} property' Family=Property Listing_Status__c=Draft IsActive=false`);
+      made.push(["Product2", property]);
+      const asset = create("Asset", `Name='${tag} ad' AccountId=${account} Product2Id=${property} Portal__c=Website Sync_Status__c=Synced`);
+      made.push(["Asset", asset]);
+
+      // Flow 1: Property_Change_Marks_Publications_Pending
+      update("Product2", property, `Description='edited by regression test'`);
+      const sync = soql(`SELECT Sync_Status__c FROM Asset WHERE Id = '${asset}'`)[0].Sync_Status__c;
+      assert(sync === "Pending", `after a property edit the ad is "${sync}", expected Pending`);
+
+      // Flow 2: Deal_Stage_Updates_Property_Status
+      const checks = ["Tenant ID and NIF verified", "Income proof received", "Employment confirmed", "Effort rate acceptable",
+        "Guarantor or rent insurance", "Previous landlord reference", "Deposit and first rent received",
+        "Lease registered at Finanças", "Inventory and meter readings signed"].join(";");
+      const deal = create("Opportunity", `Name='${tag} deal' AccountId=${account} Property__c=${property} StageName='New Enquiry' ` +
+        `CloseDate=${new Date().toISOString().slice(0, 10)} Deal_Type__c=Rental Rental_Checks__c='${checks}'`);
+      made.push(["Opportunity", deal]);
+      const status = () => soql(`SELECT Listing_Status__c FROM Product2 WHERE Id = '${property}'`)[0].Listing_Status__c;
+      update("Opportunity", deal, "StageName='Contract Signed'");
+      assert(status() === "Reserved", `Contract Signed → property "${status()}", expected Reserved`);
+      update("Opportunity", deal, "StageName='Closed Won'");
+      assert(status() === "Rented", `Closed Won (rental) → property "${status()}", expected Rented`);
+      return "Pending → Reserved → Rented";
+    } finally {
+      const left = made.reverse().filter(([o, id]) => remove(o, id).status !== 0);
+      if (left.length) throw new Error(`could not delete: ${left.map(([o, id]) => `${o} ${id}`).join(", ")}`);
+    }
+  });
+
+  await test("Meet me booking creates Lead + Event for the lead owner", async () => {
+    let leadId, eventId;
+    try {
+      const ref = (await http(`${API}/public/listings`)).json[0]?.reference;
+      const day = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+      const email = `regression-${Date.now()}@example.com`; // unique, so a new Lead is created
+      const r = await http(`${API}/meet`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ firstName: "Regression", lastName: tag, email, when: `${day}T10:00`, channel: "video", listingRef: ref, message: "Automated test, deleted afterwards" }),
+      });
+      ({ leadId, eventId } = r.json || {});
+      assert(r.status === 201 && leadId && eventId, `status ${r.status}: ${r.text.slice(0, 160)}`);
+      assert(r.json.ics?.includes("BEGIN:VCALENDAR"), "no .ics invite returned");
+      const lead = soql(`SELECT OwnerId, LeadSource, Property_of_Interest__r.ProductCode FROM Lead WHERE Id = '${leadId}'`)[0];
+      const ev = soql(`SELECT OwnerId, WhoId, StartDateTime, Location FROM Event WHERE Id = '${eventId}'`)[0];
+      assert(lead.LeadSource === "Website", `Lead Source "${lead.LeadSource}"`);
+      assert(!ref || lead.Property_of_Interest__r?.ProductCode === ref, `Property of Interest not set to ${ref}`);
+      assert(ev.WhoId === leadId, "event not linked to the lead");
+      assert(ev.OwnerId === lead.OwnerId, "event not in the lead owner's calendar");
+      assert(/^Video/.test(ev.Location || ""), `location "${ev.Location}"`);
+      return `${ref || "no listing"}, ${r.json.whenText}`;
+    } finally {
+      const left = [["Event", eventId], ["Lead", leadId]].filter(([o, id]) => id && remove(o, id).status !== 0);
+      if (left.length) throw new Error(`could not delete: ${left.map(([o, id]) => `${o} ${id}`).join(", ")}`);
+    }
+  });
+}
 
 // ---------- Infrastructure ----------
 group("AWS");

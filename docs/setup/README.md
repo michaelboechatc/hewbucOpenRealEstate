@@ -215,13 +215,17 @@ Category and attribute codes (`urn:concept:…`) follow OLX's published examples
 
 ## 6. Check everything
 
-Run the regression test. It's read-only: no records are created or changed.
+Run the regression test:
 
 ```sh
-SF_ORG=starter-demo node scripts/test/regression.mjs
+SF_ORG=starter-demo node scripts/test/regression.mjs              # all 32 checks
+SF_ORG=starter-demo node scripts/test/regression.mjs --read-only  # 30 checks, creates nothing
 ```
 
-It checks 30 things across the org, the API, AWS and the website, and prints PASS / FAIL for each. To check by hand instead:
+It checks the org, the API, AWS and the website, and prints PASS / FAIL for each. Two end-to-end checks create temporary `[regression] …` records and delete them at the end, even if a check fails:
+
+- **Flows:** a property edit marks its ads *Pending*; a rental deal moved to *Contract Signed* sets the property to *Reserved*, then *Closed Won* sets it to *Rented*.
+- **Meet me:** a real booking creates a Lead (source *Website*, *Property of Interest* set) and an Event in the lead owner's calendar, and returns an `.ics` invite. To check by hand instead:
 
 | Check | How | Expected |
 |---|---|---|
