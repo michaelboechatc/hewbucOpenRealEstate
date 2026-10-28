@@ -107,6 +107,38 @@ field(P, "Commission_Pct__c", "Agreed Commission %", "Percent", precision=5, sca
       help="Commission agreed with the owner in the mediation contract. Used as default on deals for this property.")
 field(P, "Photos_Count__c", "Photos Uploaded", "Number", precision=3)
 field(P, "Description_EN__c", "Description (EN)", "LongTextArea")
+# Onboarding: documents and checks before the agency takes a property on.
+# Energy certificate, usage licence, mediation contract and photos already have their own fields.
+ONBOARD_COMMON = [
+    ("Owner ID and NIF checked", "Citizen card or passport and NIF of every owner. Companies: certidão comercial and RCBE. AML duty (Lei 83/2017)."),
+    ("Caderneta Predial received", "Tax record from Finanças: article, area, typology and owner match what you advertise."),
+    ("Property visited and measured", "Agent visited, checked the condition and measured the rooms."),
+]
+ONBOARD_SALE = [
+    ("Certidão Permanente: no liens", "Land registry certificate: owner confirmed; mortgages, liens or seizures listed."),
+    ("Ficha Técnica da Habitação", "Required for homes licensed after 2004. Tick it if not applicable."),
+    ("Condominium no-debt declaration", "From the condominium administration: the unit has no debts."),
+    ("Floor plans", "Approved plans from the Câmara, or the plans in the Ficha Técnica."),
+    ("All owners / heirs agree", "Every co-owner (or every heir, with the habilitação de herdeiros) agrees to sell. Tick it if there is one owner."),
+]
+ONBOARD_RENT = [
+    ("Landlord IBAN", "Account in the owner's name for rent and deposit transfers."),
+    ("Condominium rules", "Regulamento do condomínio, to hand to the tenant."),
+    ("Inventory of contents", "Furniture and appliances, with photos. Annexed to the lease."),
+    ("Utility contracts and meter readings", "Water, power and gas: who holds each contract, readings at handover."),
+    ("Multi-risk insurance", "Building and contents insurance in place (owner or condominium)."),
+]
+field(P, "Onboarding_Checks__c", "Onboarding Checks Done", "MultiselectPicklist",
+      values=[l for l, _ in ONBOARD_COMMON + ONBOARD_SALE + ONBOARD_RENT], lines=10,
+      help="Filled in by the Onboarding Checklist button. Sale and rent have different items.")
+
+
+def open_items(items):
+    return " + ".join(f'IF(INCLUDES(Onboarding_Checks__c, "{l}"), 0, 1)' for l, _ in items)
+
+
+ONBOARD_OPEN = (f'({open_items(ONBOARD_COMMON)}) + IF(ISPICKVAL(Listing_Type__c, "Rent"), '
+                f'{open_items(ONBOARD_RENT)}, {open_items(ONBOARD_SALE)})')
 PORTALS = ["Idealista", "Imovirtual", "Casa SAPO", "SUPERCASA", "Website"]
 field(P, "Portals__c", "Publish On", "MultiselectPicklist", values=PORTALS, lines=5)
 MISSING = (
@@ -119,11 +151,13 @@ MISSING = (
     'IF(LEN(Name) > 70, "Headline (Name) over 70 characters; ", "") & '
     'IF(OR(ISBLANK(Photos_Count__c), Photos_Count__c < 6), "At least 6 photos; ", "") & '
     'IF(ISBLANK(Mediation_Contract_No__c), "Mediation contract; ", "") & '
-    'IF(AND(NOT(Usage_License__c), NOT(ISPICKVAL(Property_Type__c, "Land"))), "Usage license; ", "")'
+    'IF(AND(NOT(Usage_License__c), NOT(ISPICKVAL(Property_Type__c, "Land"))), "Usage license; ", "") & '
+    f'IF(({ONBOARD_OPEN}) > 0, "Onboarding checklist: " & TEXT({ONBOARD_OPEN}) & " open; ", "")'
 )
 field(P, "Missing_for_Portals__c", "Missing for Portals", "Formula:Text", formula=MISSING,
       help="What still has to be filled in before the listing can go to Idealista, Imovirtual, Casa SAPO or SUPERCASA.")
-field(P, "Ready_for_Portals__c", "Ready for Portals", "Formula:Checkbox", formula="ISBLANK(Missing_for_Portals__c)")
+# Ready_for_Portals__c (a checkbox = ISBLANK(Missing_for_Portals__c)) was removed to make room for
+# Onboarding_Checks__c: Starter allows 25 custom fields per object.
 
 # ---- Lead ----
 L = "Lead"
@@ -452,6 +486,88 @@ flow3 = f"""
 </Flow>"""
 write("flows/Property_Change_Marks_Publications_Pending.flow-meta.xml", flow3)
 
+# ---------- screen flow: property onboarding checklist ----------
+def ochoices(prefix, items):
+    return "".join(
+        f"<choices><name>{prefix}Choice_{i + 1}</name><choiceText>{esc(l)}</choiceText><dataType>String</dataType>"
+        f"<value><stringValue>{esc(l)}</stringValue></value></choices>"
+        for i, (l, _) in enumerate(items))
+
+
+def ofield(prefix, items):
+    refs = "".join(f"<choiceReferences>{prefix}Choice_{i + 1}</choiceReferences>" for i in range(len(items)))
+    return (f"<fields><name>{prefix}Checks</name>{refs}<dataType>String</dataType>"
+            f"<defaultValue><elementReference>Get_Property.Onboarding_Checks__c</elementReference></defaultValue>"
+            f"<fieldText>Done</fieldText><fieldType>MultiSelectCheckboxes</fieldType><isRequired>false</isRequired></fields>")
+
+
+def oguide(items):
+    return "<ul>" + "".join(f"<li><b>{esc(l)}</b>: {esc(h)}</li>" for l, h in items) + "</ul>"
+
+
+def omissing(var, items):
+    body = " & ".join(f'IF(CONTAINS({{!{var}}}, "{l}"), "", "• {l}  ")' for l, _ in items)
+    return f'IF(LEN({body}) = 0, "nothing. Onboarding complete ✅", {body})'
+
+
+ALSO = ("<p><b>Also needed before publishing</b> (fields on the property): energy rating and certificate no., usage licence, "
+        "mediation contract no., at least 6 photos, price, area, address. Still missing now: {!Get_Property.Missing_for_Portals__c}</p>")
+SALE_ITEMS, RENT_ITEMS = ONBOARD_COMMON + ONBOARD_SALE, ONBOARD_COMMON + ONBOARD_RENT
+o_sale = screen("Sale_Onboarding", "Onboarding: property for sale", 300, 400,
+                display("S_Intro", "<p><b>New property for sale</b></p><p>Tick what you have received or checked. You can save part of the list and come back. "
+                                   "The property can't go to <b>Ready to Publish</b> until every item is done.</p>")
+                + ofield("S_", SALE_ITEMS) + display("S_Guide", "<p><b>What to check</b></p>" + oguide(SALE_ITEMS)) + display("S_Also", ALSO),
+                nxt="Assign_Sale")
+o_rent = screen("Rent_Onboarding", "Onboarding: property for rent", 700, 400,
+                display("T_Intro", "<p><b>New property for rent</b></p><p>Tick what you have received or checked. You can save part of the list and come back. "
+                                   "The property can't go to <b>Ready to Publish</b> until every item is done.</p>")
+                + ofield("T_", RENT_ITEMS) + display("T_Guide", "<p><b>What to check</b></p>" + oguide(RENT_ITEMS)) + display("T_Also", ALSO),
+                nxt="Assign_Rent")
+o_sale_done = screen("Sale_Done", "Saved", 300, 800, display("SD_Text", "<p><b>Onboarding saved.</b></p><p>Still to do: {!Missing_Sale}</p>"))
+o_rent_done = screen("Rent_Done", "Saved", 700, 800, display("TD_Text", "<p><b>Onboarding saved.</b></p><p>Still to do: {!Missing_Rent}</p>"))
+
+flow4 = f"""
+<Flow {NS}>
+  <apiVersion>62.0</apiVersion>
+  <assignments><name>Assign_Sale</name><label>Assign sale checks</label>{loc(300, 550)}
+    <assignmentItems><assignToReference>Get_Property.Onboarding_Checks__c</assignToReference><operator>Assign</operator><value><elementReference>S_Checks</elementReference></value></assignmentItems>
+    <connector><targetReference>Save_Sale</targetReference></connector></assignments>
+  <assignments><name>Assign_Rent</name><label>Assign rent checks</label>{loc(700, 550)}
+    <assignmentItems><assignToReference>Get_Property.Onboarding_Checks__c</assignToReference><operator>Assign</operator><value><elementReference>T_Checks</elementReference></value></assignmentItems>
+    <connector><targetReference>Save_Rent</targetReference></connector></assignments>
+  <decisions><name>Which_Listing_Type</name><label>Sale or rent?</label>{loc(500, 250)}
+    <defaultConnector><targetReference>Sale_Onboarding</targetReference></defaultConnector><defaultConnectorLabel>Sale</defaultConnectorLabel>
+    <rules><name>Is_Rent</name><conditionLogic>and</conditionLogic>
+      <conditions><leftValueReference>Get_Property.Listing_Type__c</leftValueReference><operator>EqualTo</operator><rightValue><stringValue>Rent</stringValue></rightValue></conditions>
+      <connector><targetReference>Rent_Onboarding</targetReference></connector><label>Rent</label></rules>
+  </decisions>
+  <description>Checklist for taking on a new property: owner, documents and checks, different for sale and rent. Launched from the Onboarding Checklist button on the property.</description>
+  {ochoices("S_", SALE_ITEMS)}{ochoices("T_", RENT_ITEMS)}
+  <formulas><name>Missing_Sale</name><dataType>String</dataType><expression>{esc(omissing("S_Checks", SALE_ITEMS))}</expression></formulas>
+  <formulas><name>Missing_Rent</name><dataType>String</dataType><expression>{esc(omissing("T_Checks", RENT_ITEMS))}</expression></formulas>
+  <interviewLabel>Onboarding Checklist {{!$Flow.CurrentDateTime}}</interviewLabel>
+  <label>Property Onboarding Checklist</label>
+  <processMetadataValues><name>BuilderType</name><value><stringValue>LightningFlowBuilder</stringValue></value></processMetadataValues>
+  <processMetadataValues><name>CanvasMode</name><value><stringValue>FREE_FORM_CANVAS</stringValue></value></processMetadataValues>
+  <processType>Flow</processType>
+  <recordLookups><name>Get_Property</name><label>Get property</label>{loc(500, 100)}
+    <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+    <connector><targetReference>Which_Listing_Type</targetReference></connector>
+    <filterLogic>and</filterLogic>
+    <filters><field>Id</field><operator>EqualTo</operator><value><elementReference>recordId</elementReference></value></filters>
+    <getFirstRecordOnly>true</getFirstRecordOnly><object>Product2</object><storeOutputAutomatically>true</storeOutputAutomatically></recordLookups>
+  <recordUpdates><name>Save_Sale</name><label>Save sale checks</label>{loc(300, 680)}<connector><targetReference>Sale_Done</targetReference></connector><inputReference>Get_Property</inputReference></recordUpdates>
+  <recordUpdates><name>Save_Rent</name><label>Save rent checks</label>{loc(700, 680)}<connector><targetReference>Rent_Done</targetReference></connector><inputReference>Get_Property</inputReference></recordUpdates>
+  {o_sale}{o_rent}{o_sale_done}{o_rent_done}
+  <start>{loc(500, 0)}<connector><targetReference>Get_Property</targetReference></connector></start>
+  <status>Active</status>
+  <variables><name>recordId</name><dataType>String</dataType><isCollection>false</isCollection><isInput>true</isInput><isOutput>false</isOutput></variables>
+</Flow>"""
+write("flows/Property_Onboarding_Checklist.flow-meta.xml", flow4)
+write("quickActions/Product2.Onboarding_Checklist.quickAction-meta.xml",
+      f"<QuickAction {NS}><flowDefinition>Property_Onboarding_Checklist</flowDefinition><label>Onboarding Checklist</label>"
+      f"<optionsCreateFeedItem>false</optionsCreateFeedItem><type>Flow</type></QuickAction>")
+
 # ---------- quick action ----------
 write("quickActions/Opportunity.Verification_Checklist.quickAction-meta.xml",
       f"<QuickAction {NS}><flowDefinition>Deal_Verification_Checklist</flowDefinition><label>Verification Checklist</label>"
@@ -500,6 +616,10 @@ def patch_layout(fname, sections, action=None):
     block = "".join(section(l, c) for l, c in sections)
     idx = xml.rfind("<layoutSections>", 0, xml.find("<style>CustomLinks</style>"))
     xml = xml[:idx] + block + "\n    " + xml[idx:]
+    if action and action not in xml and "<platformActionList>" not in xml:
+        std = "".join(f"<platformActionListItems><actionName>{a}</actionName><actionType>StandardButton</actionType><sortOrder>0</sortOrder></platformActionListItems>"
+                      for a in ("Edit", "Clone", "Delete"))
+        xml = xml.replace("<quickActionList>", f"<platformActionList><actionListContext>Record</actionListContext>{std}</platformActionList>\n    <quickActionList>", 1)
     if action and action not in xml:
         xml = xml.replace("<platformActionListItems>",
                           f"<platformActionListItems><actionName>{action}</actionName><actionType>QuickAction</actionType><sortOrder>0</sortOrder></platformActionListItems><platformActionListItems>", 1)
@@ -511,12 +631,13 @@ def patch_layout(fname, sections, action=None):
 patch_layout("Product2-Product Layout.layout-meta.xml", [
     ("Listing", split(E("Listing_Type__c", "Listing_Status__c", "Property_Type__c", "Typology__c", "Condition__c", "Price__c"))),
     ("Portal Readiness", [R("Missing_for_Portals__c"), E("Portals__c")]),
+    ("Onboarding", [E("Onboarding_Checks__c")]),
     ("Details", split(E("Gross_Area__c", "Net_Area__c", "Bathrooms__c", "Floor__c", "Features__c"))),
     ("Location", split(E("Address__c", "Zone__c"))),
     ("Energy and Legal", split(E("Energy_Rating__c", "Energy_Certificate_No__c", "Usage_License__c"))),
     ("Owner, Mediation and Commission", split(E("Owner__c", "Mediation_Contract_No__c", "Mediation_Expiry__c", "Commission_Pct__c"))),
     ("Marketing", [E("Photos_Count__c", "DisplayUrl", "Description_EN__c")]),
-])
+], action="Product2.Onboarding_Checklist")
 patch_layout("Opportunity-Opportunity Layout.layout-meta.xml", [
     ("Property and Commission", [E("Deal_Type__c", "Property__c", "Commission_Pct__c", "Commission_Months__c"), R("Commission_Amount__c", "Commission_VAT__c", "Commission_Total__c")]),
     ("Verification", [R("Checklist_Progress__c", "Checklist_Complete__c", "Effort_Rate__c"), E("Tenant_Net_Income__c", "Rental_Checks__c", "Purchase_Checks__c", "Checklist_Notes__c")]),

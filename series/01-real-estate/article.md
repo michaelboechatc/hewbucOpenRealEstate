@@ -40,7 +40,17 @@ A formula field, *Missing for Portals*, lists what's still needed before an ad c
 
 Portuguese ads must show the energy rating, and an agency needs a signed mediation contract before advertising. So a validation rule simply won't let anyone mark a listing as *Published* until that list is empty.
 
+Before any of that, the agency has to take the property on. The **Onboarding Checklist** button opens a short guided list, and it changes with the listing type:
+
+- **Always:** owner ID and NIF (AML), Caderneta Predial, visit and measurements.
+- **For sale:** Certidão Permanente with no liens, Ficha Técnica da Habitação, condominium no-debt declaration, floor plans, every co-owner or heir on board.
+- **For rent:** landlord IBAN, condominium rules, inventory of contents, utility contracts and meter readings, multi-risk insurance.
+
+Open items show up in the same *Missing for Portals* field ("Onboarding checklist: 4 open"), so the same rule blocks publishing.
+
 [SCREENSHOT: property with Missing for Portals filled in]
+
+[SCREENSHOT: onboarding checklist for a property for sale]
 
 ### 2. Deals with commission and VAT done for you
 
@@ -133,7 +143,7 @@ For a 5-agent agency (my estimate, check current prices):
 
 Starter fits a small agency today. Know the limits:
 
-- **Field budget.** 25 fields per object means saying no to nice-to-haves.
+- **Field budget.** 25 fields per object means saying no to nice-to-haves. Adding the onboarding checklist meant deleting another field first, and a deleted field keeps counting until you erase it in Setup.
 - **No property object.** Using Product works, but an agency with hundreds of listings and photo galleries will outgrow it.
 - **Integrations live outside.** You'll need someone comfortable with a bit of cloud code, or a no-code tool like Make or n8n.
 - **Portal access is a business problem, not a technical one.**

@@ -11,7 +11,7 @@ if (!org) {
   console.error("Usage: node scripts/setup/activate-flows.mjs --org <alias>");
   process.exit(2);
 }
-const FLOWS = ["Deal_Verification_Checklist", "Deal_Stage_Updates_Property_Status", "Property_Change_Marks_Publications_Pending"];
+const FLOWS = ["Deal_Verification_Checklist", "Property_Onboarding_Checklist", "Deal_Stage_Updates_Property_Status", "Property_Change_Marks_Publications_Pending"];
 
 const sf = (a) => JSON.parse(execFileSync("sf", [...a, "-o", org, "--json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }));
 const defs = sf([

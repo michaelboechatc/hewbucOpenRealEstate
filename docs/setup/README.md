@@ -68,15 +68,15 @@ Then, in **Setup → External Client App Manager → Casa Douro Listing API**:
    - Save
 2. **Settings → OAuth Settings → Consumer Key and Secret**: verify with the emailed code and copy the **Consumer Key** (starts with `3MVG`). You'll need it in step 2. You don't need the secret.
 
-**Check:** open a property (App Launcher → Products). *Missing for Portals* should list what's missing. Open a deal and click **Verification Checklist**.
+**Check:** open a property (App Launcher → Products). *Missing for Portals* should list what's missing. Click **Onboarding Checklist** on a property, and **Verification Checklist** on a deal.
 
 <details><summary>If the deploy fails</summary>
 
 | Error | Fix |
 |---|---|
 | `Cannot assign permission set ... External Client App` | Run step 2 (`configure-login.sh`) before deploying; the certificate placeholder isn't valid. |
-| Field limit reached | Starter allows 25 custom fields per object. Delete unused custom fields, or remove some from `scripts/build/generate_metadata.py` and regenerate. |
-| Verification Checklist button does nothing / property status doesn't change | Flows are inactive. Run `node scripts/setup/activate-flows.mjs --org starter-demo`. |
+| Field limit reached | Starter allows 25 custom fields per object. Delete unused custom fields, then **erase** them (Object Manager → object → Fields & Relationships → Deleted Fields → Erase): deleted fields keep counting until erased. Or remove some from `scripts/build/generate_metadata.py` and regenerate. |
+| Onboarding / Verification Checklist button does nothing, or property status doesn't change | Flows are inactive. Run `node scripts/setup/activate-flows.mjs --org starter-demo`. |
 | Deploy stuck "Pending" | A system install may be running in a new trial. Wait 10–20 minutes and retry. |
 
 </details>
@@ -218,14 +218,17 @@ Category and attribute codes (`urn:concept:…`) follow OLX's published examples
 Run the regression test:
 
 ```sh
-SF_ORG=starter-demo node scripts/test/regression.mjs              # all 32 checks
-SF_ORG=starter-demo node scripts/test/regression.mjs --read-only  # 30 checks, creates nothing
+SF_ORG=starter-demo node scripts/test/regression.mjs              # all 34 checks
+SF_ORG=starter-demo node scripts/test/regression.mjs --read-only  # 31 checks, creates nothing
 ```
 
-It checks the org, the API, AWS and the website, and prints PASS / FAIL for each. Two end-to-end checks create temporary `[regression] …` records and delete them at the end, even if a check fails:
+It checks the org, the API, AWS and the website, and prints PASS / FAIL for each. Three end-to-end checks create temporary `[regression] …` records and delete them at the end, even if a check fails:
 
 - **Flows:** a property edit marks its ads *Pending*; a rental deal moved to *Contract Signed* sets the property to *Reserved*, then *Closed Won* sets it to *Rented*.
-- **Meet me:** a real booking creates a Lead (source *Website*, *Property of Interest* set) and an Event in the lead owner's calendar, and returns an `.ics` invite. To check by hand instead:
+- **Onboarding:** a new sale property has 8 open items (3 common + 5 sale); rent items don't count for a sale; switched to rent with every item ticked, nothing is open.
+- **Meet me:** a real booking creates a Lead (source *Website*, *Property of Interest* set) and an Event in the lead owner's calendar, and returns an `.ics` invite.
+
+To check by hand instead:
 
 | Check | How | Expected |
 |---|---|---|

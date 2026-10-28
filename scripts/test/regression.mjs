@@ -95,7 +95,7 @@ await test("Custom fields deployed (Product2 25, Asset 11, Opportunity 14, Lead 
 });
 
 await test("Flows active", () => {
-  const names = ["Deal_Verification_Checklist", "Deal_Stage_Updates_Property_Status", "Property_Change_Marks_Publications_Pending"];
+  const names = ["Deal_Verification_Checklist", "Property_Onboarding_Checklist", "Deal_Stage_Updates_Property_Status", "Property_Change_Marks_Publications_Pending"];
   const rows = soql(`SELECT ApiName, IsActive FROM FlowDefinitionView WHERE ApiName IN ('${names.join("','")}')`);
   for (const n of names) assert(rows.find((r) => r.ApiName === n)?.IsActive, `${n} missing or inactive (run scripts/setup/activate-flows.mjs)`);
 });
@@ -139,6 +139,16 @@ await test("Missing for Portals: drafts list gaps, published ones are complete",
   const gaps = rows.filter((r) => r.Missing_for_Portals__c);
   assert(gaps.length > 0, "expected at least one draft with gaps");
   return `${published.length} published, ${gaps.length} with gaps`;
+});
+
+await test("Onboarding: live properties done, drafts show open items", () => {
+  const rows = soql("SELECT ProductCode, Listing_Status__c, Missing_for_Portals__c FROM Product2 WHERE Family = 'Property' AND IsActive = true");
+  const live = rows.filter((r) => ["Ready to Publish", "Published", "Reserved"].includes(r.Listing_Status__c));
+  const notDone = live.filter((r) => /Onboarding checklist/.test(r.Missing_for_Portals__c || "")).map((r) => r.ProductCode);
+  assert(!notDone.length, `live but onboarding not done: ${notDone.join(", ")}`);
+  const open = rows.filter((r) => /Onboarding checklist/.test(r.Missing_for_Portals__c || ""));
+  assert(open.length > 0, "expected a draft with open onboarding items");
+  return open.map((r) => `${r.ProductCode}: ${r.Missing_for_Portals__c.match(/Onboarding checklist: \d+ open/)[0]}`).join(", ");
 });
 
 await test("Rule: incomplete property can't be published", () => {
@@ -320,6 +330,26 @@ if (!READ_ONLY) {
     } finally {
       const left = made.reverse().filter(([o, id]) => remove(o, id).status !== 0);
       if (left.length) throw new Error(`could not delete: ${left.map(([o, id]) => `${o} ${id}`).join(", ")}`);
+    }
+  });
+
+  await test("Onboarding counts sale and rent items separately", () => {
+    let property;
+    try {
+      // IsActive=false keeps it out of the website, feeds and portal sync
+      property = create("Product2", `Name='${tag} onboarding' Family=Property Listing_Type__c=Sale IsActive=false`);
+      const open = () => (soql(`SELECT Missing_for_Portals__c FROM Product2 WHERE Id = '${property}'`)[0].Missing_for_Portals__c || "").match(/Onboarding checklist: (\d+) open/)?.[1] ?? "0";
+      assert(open() === "8", `new sale property: ${open()} open, expected 8 (3 common + 5 sale)`);
+      update("Product2", property, "Onboarding_Checks__c='Owner ID and NIF checked;Caderneta Predial received;Landlord IBAN'");
+      assert(open() === "6", `sale with 2 common + 1 rent item: ${open()} open, expected 6 (rent items don't count)`);
+      update("Product2", property, "Listing_Type__c=Rent");
+      assert(open() === "5", `same items as rent: ${open()} open, expected 5`);
+      update("Product2", property, "Onboarding_Checks__c='Owner ID and NIF checked;Caderneta Predial received;Property visited and measured;" +
+        "Landlord IBAN;Condominium rules;Inventory of contents;Utility contracts and meter readings;Multi-risk insurance'");
+      assert(open() === "0", `rent with every item: ${open()} open, expected 0`);
+      return "sale 8 → 6, rent 5 → 0";
+    } finally {
+      if (property && remove("Product2", property).status !== 0) throw new Error(`could not delete Product2 ${property}`);
     }
   });
 

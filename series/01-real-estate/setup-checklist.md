@@ -18,6 +18,7 @@ This list is for the article: run the build, check each result and capture the s
 | # | Screen | What to show |
 |---|---|---|
 | 01 | Property (Products) | *Missing for Portals* filled in on a property that isn't ready (e.g. `CD-2026-031`: energy rating, certificate, photos, usage license) |
+| 01b | Onboarding Checklist | The screen flow on `CD-2026-031` (sale: 4 of 8 items open) |
 | 02 | Property, ready | Same section empty, Listing Status *Published*, related Portal Publications with URL / status |
 | 03 | Deal with Path | Stage path + guidance panel, Deal Type, commission + VAT fields |
 | 04 | Verification Checklist | The screen flow open on a rental deal (tenant checks) |
@@ -58,4 +59,5 @@ Anything surprising (limits, workarounds, nice touches) is good material for "Wh
 - Connected Apps blocked; External Client Apps work
 - Asset.Description is a long text field, so it can't be used in a query filter
 - Flows deploy **inactive** in production orgs (trials included), even with `<status>Active</status>`: activate them after each deploy (`scripts/setup/activate-flows.mjs`)
+- Deleted custom fields still count against the 25-field limit until erased (Object Manager → Fields & Relationships → Deleted Fields → Erase)
 -
