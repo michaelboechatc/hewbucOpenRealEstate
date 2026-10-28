@@ -57,4 +57,5 @@ Anything surprising (limits, workarounds, nice touches) is good material for "Wh
 - Lead.MobilePhone has no field access in Starter: use Phone
 - Connected Apps blocked; External Client Apps work
 - Asset.Description is a long text field, so it can't be used in a query filter
+- Flows deploy **inactive** in production orgs (trials included), even with `<status>Active</status>`: activate them after each deploy (`scripts/setup/activate-flows.mjs`)
 -

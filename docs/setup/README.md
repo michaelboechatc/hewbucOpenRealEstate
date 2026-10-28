@@ -53,6 +53,9 @@ sf project deploy start -o starter-demo -d force-app
 # 4. Give your user access
 sf org assign permset -o starter-demo -n Real_Estate_Agent -n Listing_API_Integration
 
+# 4b. Activate the flows (production orgs, trials included, deploy them inactive)
+node scripts/setup/activate-flows.mjs --org starter-demo
+
 # 5. Load the demo data (safe to re-run; skips what's already there)
 node scripts/seed/seed.mjs --org starter-demo
 ```
@@ -73,6 +76,7 @@ Then, in **Setup → External Client App Manager → Casa Douro Listing API**:
 |---|---|
 | `Cannot assign permission set ... External Client App` | Run step 2 (`configure-login.sh`) before deploying; the certificate placeholder isn't valid. |
 | Field limit reached | Starter allows 25 custom fields per object. Delete unused custom fields, or remove some from `scripts/build/generate_metadata.py` and regenerate. |
+| Verification Checklist button does nothing / property status doesn't change | Flows are inactive. Run `node scripts/setup/activate-flows.mjs --org starter-demo`. |
 | Deploy stuck "Pending" | A system install may be running in a new trial. Wait 10–20 minutes and retry. |
 
 </details>
@@ -210,6 +214,14 @@ Category and attribute codes (`urn:concept:…`) follow OLX's published examples
 ---
 
 ## 6. Check everything
+
+Run the regression test. It's read-only: no records are created or changed.
+
+```sh
+SF_ORG=starter-demo node scripts/test/regression.mjs
+```
+
+It checks 30 things across the org, the API, AWS and the website, and prints PASS / FAIL for each. To check by hand instead:
 
 | Check | How | Expected |
 |---|---|---|

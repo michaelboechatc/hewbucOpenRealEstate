@@ -59,6 +59,9 @@ sf project deploy start -o starter-demo -d force-app
 # 4. Give yourself access
 sf org assign permset -o starter-demo -n Real_Estate_Agent -n Listing_API_Integration
 
+# 4b. Activate the flows (production orgs, trials included, deploy them inactive)
+node scripts/setup/activate-flows.mjs --org starter-demo
+
 # 5. Load the demo data (safe to re-run)
 node scripts/seed/seed.mjs --org starter-demo
 ```
