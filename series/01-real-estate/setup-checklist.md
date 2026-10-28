@@ -60,4 +60,5 @@ Anything surprising (limits, workarounds, nice touches) is good material for "Wh
 - Asset.Description is a long text field, so it can't be used in a query filter
 - Flows deploy **inactive** in production orgs (trials included), even with `<status>Active</status>`: activate them after each deploy (`scripts/setup/activate-flows.mjs`)
 - Deleted custom fields still count against the 25-field limit until erased (Object Manager → Fields & Relationships → Deleted Fields → Erase)
+- OLX sends the Imovirtual login back to the website address, not the registered callback: a CloudFront Function on the site redirects `/oauth/*` to the API
 -

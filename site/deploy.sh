@@ -16,12 +16,14 @@ API_STACK="casa-douro-listing-api"
 SF_ORG="${SF_ORG:?Set SF_ORG to the Salesforce org alias}"
 AWS=(aws --profile "$PROFILE" --region "$REGION")
 
-"${AWS[@]}" cloudformation deploy --stack-name "$STACK" --template-file template.yaml --no-fail-on-empty-changeset
 out() { "${AWS[@]}" cloudformation describe-stacks --stack-name "$1" --query "Stacks[0].Outputs[?OutputKey=='$2'].OutputValue" --output text; }
+API=$(out "$API_STACK" ApiUrl 2>/dev/null || true)
+[ "$API" = "None" ] && API=""
+"${AWS[@]}" cloudformation deploy --stack-name "$STACK" --template-file template.yaml --no-fail-on-empty-changeset \
+  --parameter-overrides ApiUrl="${API%/}"
 BUCKET=$(out "$STACK" BucketName)
 DIST=$(out "$STACK" DistributionId)
 SITE=$(out "$STACK" SiteUrl)
-API=$(out "$API_STACK" ApiUrl 2>/dev/null || true)
 
 node build.mjs --org "$SF_ORG"
 printf 'window.CASA_DOURO = { apiUrl: "%s" };\n' "${API%/}" > public/config.js

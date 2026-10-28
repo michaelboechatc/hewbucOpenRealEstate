@@ -53,30 +53,30 @@
     "virtualTour": null
   },
   {
-    "reference": "CD-2026-011",
-    "title": "Apartamento T3 em Cedofeita com varanda",
+    "reference": "CD-2026-019",
+    "title": "Moradia T4 na Maia com jardim",
     "operation": "sale",
     "status": "Published",
-    "propertyType": "Apartment",
-    "typology": "T3",
-    "bedrooms": 3,
-    "bathrooms": 2,
+    "propertyType": "House",
+    "typology": "T4",
+    "bedrooms": 4,
+    "bathrooms": 3,
     "condition": "Good",
-    "price": 345000,
-    "grossArea": 128,
-    "netArea": 112,
-    "floor": "2",
+    "price": 410000,
+    "grossArea": 240,
+    "netArea": 198,
+    "floor": null,
     "features": [
-      "Elevator",
-      "Balcony",
+      "Parking",
+      "Garden",
       "Central heating",
-      "Equipped kitchen"
+      "Storage room"
     ],
-    "zone": "Porto Centro",
+    "zone": "Maia",
     "energyRating": "C",
     "description": {
-      "pt": "T3 luminoso a 5 minutos da Praça da República, varanda virada a sul e cozinha equipada.",
-      "en": "Bright 3-bed flat 5 minutes from Praça da República, south-facing balcony and equipped kitchen."
+      "pt": "Moradia isolada com jardim e garagem para 2 carros, junto a escolas.",
+      "en": "Detached 4-bed house with garden and 2-car garage, near schools."
     },
     "virtualTour": null
   },
@@ -108,30 +108,30 @@
     "virtualTour": null
   },
   {
-    "reference": "CD-2026-019",
-    "title": "Moradia T4 na Maia com jardim",
+    "reference": "CD-2026-011",
+    "title": "Apartamento T3 em Cedofeita com varanda",
     "operation": "sale",
     "status": "Published",
-    "propertyType": "House",
-    "typology": "T4",
-    "bedrooms": 4,
-    "bathrooms": 3,
+    "propertyType": "Apartment",
+    "typology": "T3",
+    "bedrooms": 3,
+    "bathrooms": 2,
     "condition": "Good",
-    "price": 410000,
-    "grossArea": 240,
-    "netArea": 198,
-    "floor": null,
+    "price": 345000,
+    "grossArea": 128,
+    "netArea": 112,
+    "floor": "2",
     "features": [
-      "Parking",
-      "Garden",
+      "Elevator",
+      "Balcony",
       "Central heating",
-      "Storage room"
+      "Equipped kitchen"
     ],
-    "zone": "Maia",
+    "zone": "Porto Centro",
     "energyRating": "C",
     "description": {
-      "pt": "Moradia isolada com jardim e garagem para 2 carros, junto a escolas.",
-      "en": "Detached 4-bed house with garden and 2-car garage, near schools."
+      "pt": "T3 luminoso a 5 minutos da Praça da República, varanda virada a sul e cozinha equipada.",
+      "en": "Bright 3-bed flat 5 minutes from Praça da República, south-facing balcony and equipped kitchen."
     },
     "virtualTour": null
   }

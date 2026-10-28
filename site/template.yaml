@@ -1,7 +1,40 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: Casa Douro Imóveis website (private S3 bucket behind CloudFront)
 
+Parameters:
+  ApiUrl:
+    Type: String
+    Default: ""
+    Description: Listing API URL. /oauth/* on the website is redirected there (OLX sends the login code to the website address).
+
+Conditions:
+  HasApi: !Not [!Equals [!Ref ApiUrl, ""]]
+
 Resources:
+  # OLX returns the Imovirtual login to <site>/oauth/imovirtual/callback: pass it to the API with its query string
+  OAuthRedirect:
+    Type: AWS::CloudFront::Function
+    Condition: HasApi
+    Properties:
+      Name: !Sub ${AWS::StackName}-oauth-redirect
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Redirect /oauth/* to the listing API
+        Runtime: cloudfront-js-2.0
+      FunctionCode: !Sub |
+        function handler(event) {
+          var r = event.request;
+          if (r.uri.indexOf('/oauth/') !== 0) return r;
+          var q = Object.keys(r.querystring).map(function (k) {
+            return encodeURIComponent(k) + '=' + encodeURIComponent(r.querystring[k].value);
+          }).join('&');
+          return {
+            statusCode: 302,
+            statusDescription: 'Found',
+            headers: { location: { value: '${ApiUrl}' + r.uri + (q ? '?' + q : '') }, 'cache-control': { value: 'no-store' } }
+          };
+        }
+
   Bucket:
     Type: AWS::S3::Bucket
     Properties:
@@ -43,6 +76,10 @@ Resources:
           Compress: true
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
           ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03 # Managed-SecurityHeadersPolicy
+          FunctionAssociations: !If
+            - HasApi
+            - [{ EventType: viewer-request, FunctionARN: !GetAtt OAuthRedirect.FunctionMetadata.FunctionARN }]
+            - !Ref AWS::NoValue
         CustomErrorResponses:
           - ErrorCode: 403
             ResponseCode: 404
