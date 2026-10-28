@@ -11,6 +11,7 @@
 //   POST /webhooks/{portal}?token=…      feed token  portal events: new lead, ad status / URL
 //   POST /webhooks/olx                   x-signature OLX (Imovirtual) notifications, answered at once, processed async
 //   GET  /oauth/imovirtual/start?token=… feed token  connect the Imovirtual account (redirects to OLX)
+//   *    /olx/adverts[/{ref}[/action]]  x-api-key   Imovirtual advert management (see olx-admin.mjs)
 //   GET  /oauth/imovirtual/callback      OLX state   OLX redirects here; the code is exchanged and saved
 //   GET  /meet?listing=CD-…              public      "Meet me" page: visitor requests a call
 //   GET  /meet/button.js                 public      embeddable "Meet me" button
@@ -25,7 +26,8 @@ import { salesforce, soqlString } from "./salesforce.mjs";
 import { readyListings, listingById, toXmlFeed, PORTALS } from "./listings.mjs";
 import { slug, portalListingId } from "./portals.mjs";
 import { planSync, runSync } from "./sync.mjs";
-import { olxConfigured, olxState, olxStateValid, olxAuthorizeUrl, olxExchangeCode, olxSignatureValid, olxEventToAsset } from "./olx.mjs";
+import { olxConfigured, olxState, olxStateValid, olxAuthorizeUrl, olxExchangeCode, olxSignatureValid, olxEventToAsset, olxUnwrap } from "./olx.mjs";
+import { olxAdmin } from "./olx-admin.mjs";
 import { meetPage, buttonScript, bookMeeting } from "./meet.mjs";
 import { PUBLIC_LISTING_SOQL, PUBLIC_SERVICE_SOQL, toPublicListing, toPublicService } from "./public.mjs";
 
@@ -64,6 +66,7 @@ async function loadConfig() {
         return null;
       }
     })(),
+    siteUrl: process.env.SITE_URL || null,
     agency: {
       name: process.env.AGENCY_NAME,
       ami: process.env.AGENCY_AMI,
@@ -97,7 +100,8 @@ export async function handler(event) {
   if (event.source === "casa-douro.olx-event") {
     const c = await loadConfig();
     const r = await applyOlxEvent(salesforce(c.sf), event.detail);
-    console.log(JSON.stringify({ olxEvent: event.detail?.event_type, objectId: event.detail?.object_id, result: r }));
+    const d = event.detail?.data?.data || event.detail?.data || {};
+    console.log(JSON.stringify({ olxEvent: event.detail?.event_type, objectId: event.detail?.object_id, code: d.code ?? null, url: d.url ?? null, error: d.validation || d.detail || null, result: r }));
     return r;
   }
 
@@ -158,6 +162,7 @@ export async function handler(event) {
 
     // --- OLX (Imovirtual): webhook must answer 2xx within 2 s, so it's queued to an async run
     if (method === "POST" && path === "/webhooks/olx") {
+      body = olxUnwrap(body);
       // OLX's "Test Callback" may send a bare ping: acknowledge anything without an advert in it
       if (!body.object_id || !body.transaction_id) return json(200, { ok: true });
       if (!olxSignatureValid(c.olxWebhookSecret, body, headers["x-signature"])) return json(401, { error: "Invalid signature" });
@@ -220,6 +225,11 @@ export async function handler(event) {
     }
 
     if (method === "POST" && path === "/leads") return json(201, await createLead(sf, { ...body, source: body.source || "Website" }));
+
+    if (path.startsWith("/olx/")) {
+      const r = await olxAdmin(sf, c, method, path, qs);
+      if (r) return json(r.status, r.body);
+    }
 
     return json(404, { error: "Route not found" });
   } catch (err) {

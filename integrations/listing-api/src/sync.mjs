@@ -74,6 +74,12 @@ export async function runSync(sf, cfg, { dryRun = false, property = null } = {})
 
   for (const job of jobs.slice(0, MAX_PER_RUN)) {
     const ref = job.listing?.reference || job.ref;
+    // Connected to OLX but auto-sync off: leave Imovirtual ads alone (managed through /olx/adverts)
+    if (olxLive && job.portal === "Imovirtual" && olx.autoSync !== true) {
+      summary.skip++;
+      summary.results.push({ action: "skip", portal: job.portal, ref, reason: "Imovirtual auto-sync off (use /olx/adverts)" });
+      continue;
+    }
     if (olxLive && olxTestMode(olx) && job.portal === "Imovirtual" && job.action === "publish" && !(job.asset && remoteIdFrom(job.asset))) {
       if (olxActive >= OLX_TEST_MAX_ACTIVE) {
         summary.skip++;
@@ -123,4 +129,4 @@ export async function runSync(sf, cfg, { dryRun = false, property = null } = {})
 }
 
 // The portal's own advert id is kept in the Asset's standard Description field ("remoteId:<id>")
-const remoteIdFrom = (a) => (a.Description || "").match(/remoteId:(\S+)/)?.[1] ?? null;
+export const remoteIdFrom = (a) => (a.Description || "").match(/remoteId:(\S+)/)?.[1] ?? null;

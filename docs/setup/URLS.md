@@ -26,6 +26,11 @@ The demo runs on fictional data. Its API isn't meant for public use.
 | POST | `/webhooks/olx` | `x-signature` (HMAC-SHA1) | OLX notifications; answers at once, processes in the background |
 | GET | `/oauth/imovirtual/start?token=…` | feed token | Sends you to Imovirtual to connect the agency account |
 | GET | `/oauth/imovirtual/callback` | OLX `state` | OLX returns here; the code is exchanged for tokens and saved |
+| GET | `/olx/adverts` | `x-api-key` | Imovirtual adverts on the connected account (OLX `GET /advert/v1/meta`) |
+| GET | `/olx/adverts/{ref}` | `x-api-key` | One advert: OLX metadata + its Portal Publication. `{ref}` = `CD-…` or OLX uuid |
+| POST | `/olx/adverts/{ref}/preview` | `x-api-key` | The payload that would be sent (works before connecting) |
+| POST | `/olx/adverts/{ref}/publish` · `/update` · `/deactivate` · `/activate` | `x-api-key` | OLX `POST`, `PUT`, deactivate, activate. Results arrive by webhook |
+| DELETE | `/olx/adverts/{ref}` | `x-api-key` | OLX `DELETE /advert/v1/{uuid}` |
 | GET | `/listings[?portal=…]` | `x-api-key` | Portal-ready properties |
 | GET | `/listings/{Id or CD-ref}` | `x-api-key` | One property, including what's missing for portals |
 | GET | `/sync/plan` | `x-api-key` | What the next sync would do (nothing is sent) |
@@ -101,6 +106,8 @@ The scheduled sync runs every 15 minutes (EventBridge, `SyncRate` parameter).
 | Token endpoint reference | <https://developer.olxgroup.com/reference/request-oauth-token> |
 | Publishing adverts | <https://developer.olxgroup.com/docs/publishing-adverts> |
 | Create advert reference | <https://developer.olxgroup.com/reference/create-advert> |
+| Activate / deactivate | <https://developer.olxgroup.com/docs/activate-deactivate-adverts> |
+| Taxonomy (categories and attribute URNs) | <https://developer.olxgroup.com/docs/taxonomies-overview> |
 | Webhooks (signature, retries, 2 s limit) | <https://developer.olxgroup.com/docs/webhooks> |
 | Publish Advert / Advert Lifecycle events | <https://developer.olxgroup.com/docs/publish-advert> · <https://developer.olxgroup.com/docs/advert-lifecycle> |
 | Test account rules | <https://developer.olxgroup.com/docs/test-account> |

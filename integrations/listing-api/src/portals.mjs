@@ -8,7 +8,7 @@
 // Idealista / Casa SAPO / SUPERCASA / Website: no publishing API. They read the XML feed
 //   (GET /feed/{portal}.xml), so publish / update / remove only update Salesforce.
 
-import { olxConnected, olxRequest, OLX_SITE_URN } from "./olx.mjs";
+import { olxConnected, olxAdverts, OLX_SITE_URN } from "./olx.mjs";
 
 const FEED_PORTALS = ["Idealista", "Casa SAPO", "SUPERCASA", "Website"];
 
@@ -46,37 +46,59 @@ const ZONE_COORDS = {
   "Vila Nova de Gaia": [41.1239, -8.6118],
 };
 
-// Category URNs follow the OLX taxonomy; confirm them for Imovirtual during onboarding
-function olxCategory(l) {
-  const kind = { Apartment: "apartments", House: "houses", Commercial: "commercial-properties", Land: "terrains" }[l.propertyType] || "apartments";
-  return `urn:concept:${kind}-for-${l.operation === "rent" ? "rent" : "sale"}`;
+// Category and attribute URNs come from the live Imovirtual taxonomy:
+//   GET https://api.olxgroup.com/taxonomy/v1/categories/partner/urn:site:imovirtualcom  (X-API-KEY only)
+// Mandatory: number-of-rooms (apartments), net-area-m2, energy-certificate (not land), market (for sale).
+const OLX_KIND = { Apartment: "apartments", House: "houses", Commercial: "stores", Land: "lots", Garage: "garages" };
+export const olxCategory = (l) => `urn:concept:${OLX_KIND[l.propertyType] || "apartments"}-for-${l.operation === "rent" ? "rent" : "sale"}`;
+const OLX_ENERGY = { "A+": "a-plus", A: "a", B: "b", "B-": "b-minus", C: "c", D: "d", E: "e", F: "f", G: "g", Exempt: "exempt" };
+const concept = (v) => `urn:concept:${v}`;
+
+function olxFloor(floor) {
+  const f = String(floor ?? "").trim().toLowerCase();
+  if (!f) return null;
+  if (/^(0|r\/?c|rc|ground)/.test(f)) return "ground-floor";
+  const n = parseInt(f, 10);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return n > 10 ? "floor-higher-10" : `floor-${n}`;
 }
 
-export function imovirtualPayload(l, agency, test) {
+// Test images on the agency website (the demo keeps no photos in Salesforce)
+export const olxTestImages = (siteUrl) =>
+  siteUrl ? [1, 2].map((i) => ({ url: `${siteUrl.replace(/\/$/, "")}/media/olx-test-${i}.jpg` })) : [];
+
+export function imovirtualPayload(l, agency, test, siteUrl) {
   const [lat, lon] = ZONE_COORDS[l.zone] || ZONE_COORDS["Porto Centro"];
+  const category = olxCategory(l);
+  const kind = OLX_KIND[l.propertyType] || "apartments";
+  const rooms = l.bedrooms != null ? Math.max(1, l.bedrooms) : null; // T0 studio counts as 1 room
+  const bathrooms = l.bathrooms != null ? (l.bathrooms >= 4 ? "4-or-more" : String(Math.max(1, Math.round(l.bathrooms)))) : null;
+  const floor = kind === "apartments" ? olxFloor(l.floor) : null;
+  const attr = (urn, value) => (value == null || value === "" ? [] : [{ urn: concept(urn), value: String(value) }]);
   return {
     site_urn: OLX_SITE_URN,
-    category_urn: olxCategory(l),
-    title: test ? `${OLX_TEST_TITLE} ${l.title}`.slice(0, 70) : l.title,
+    category_urn: category,
+    title: test ? `${OLX_TEST_TITLE} ${l.title}`.slice(0, 70) : l.title.slice(0, 70),
     description: test ? OLX_TEST_DESCRIPTION : l.description.pt,
-    custom_fields: { id: l.reference, reference_id: l.reference },
+    price: { value: Number(l.price) || 0, currency: "EUR" },
     location: { lat, lon, exact: false },
-    images: [],
+    images: olxTestImages(siteUrl),
     attributes: [
-      { urn: "urn:concept:price", value: String(l.price ?? "") },
-      { urn: "urn:concept:currency", value: "urn:concept:eur" },
-      ...(l.bedrooms != null ? [{ urn: "urn:concept:number-of-rooms", value: `urn:concept:${l.bedrooms}` }] : []),
-      ...(l.grossArea != null ? [{ urn: "urn:concept:gross-area-m2", value: String(l.grossArea) }] : []),
-      ...(l.netArea != null ? [{ urn: "urn:concept:net-area-m2", value: String(l.netArea) }] : []),
-      ...(l.energyRating ? [{ urn: "urn:concept:energy-certificate", value: l.energyRating }] : []),
+      ...(rooms != null && ["apartments", "houses"].includes(kind) ? attr("number-of-rooms", rooms > 10 ? concept("more") : concept(rooms)) : []),
+      ...attr("net-area-m2", l.netArea ?? l.grossArea),
+      ...(kind !== "lots" && l.energyRating ? attr("energy-certificate", concept(OLX_ENERGY[l.energyRating] || "exempt")) : []),
+      ...(l.operation !== "rent" && kind !== "lots" ? attr("market", concept("secondary")) : []),
+      ...(bathrooms && ["apartments", "houses"].includes(kind) ? attr("number-of-bathrooms", concept(bathrooms)) : []),
+      ...(floor ? attr("floor-no", concept(floor)) : []),
     ],
-    contact: { name: agency.name, email: agency.email, phone: agency.phone },
+    contact: { name: agency.name, email: agency.email, phone: String(agency.phone || "").replace(/\D/g, "").slice(-9) },
+    custom_fields: { id: l.reference, reference_id: l.reference },
   };
 }
 
 async function imovirtual(action, listing, existing, cfg) {
   const c = cfg.imovirtual;
-  const payload = action === "remove" ? null : imovirtualPayload(listing, cfg.agency, olxTestMode(c));
+  const payload = action === "remove" ? null : imovirtualPayload(listing, cfg.agency, olxTestMode(c), cfg.siteUrl);
   if (!olxConnected(c, cfg.imovirtualToken)) {
     return { mode: "dry-run", status: action === "remove" ? "Removed" : "Draft", url: existing?.url ?? null, payload };
   }
@@ -84,11 +106,11 @@ async function imovirtual(action, listing, existing, cfg) {
   const remoteId = existing?.remoteId; // OLX advert uuid, kept after the first publish
   let body;
   if (action === "remove") {
-    if (remoteId) body = await olxRequest(cfg, "POST", `/advert/v1/${remoteId}/deactivate`); // test rules: deactivate, don't delete
+    if (remoteId) body = await olxAdverts.deactivate(cfg, remoteId); // test rules: deactivate, then delete by hand
   } else if (remoteId) {
-    body = await olxRequest(cfg, "PUT", `/advert/v1/${remoteId}`, payload);
+    body = await olxAdverts.update(cfg, remoteId, payload);
   } else {
-    body = await olxRequest(cfg, "POST", "/advert/v1", payload);
+    body = await olxAdverts.create(cfg, payload);
   }
   return {
     mode: olxTestMode(c) ? "live-test" : "live",

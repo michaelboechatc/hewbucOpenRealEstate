@@ -68,6 +68,7 @@ To rotate one, run `./integrations/listing-api/set-secret.sh api-key` (or `feed-
   ```
   Optional fields:
   - `"testMode": false` turns off the OLX test-account rules, once you're live.
+  - `"autoSync": true` lets the 15-minute sync post, update and take down Imovirtual ads by itself. Off by default: ads change only through `/olx/adverts` (or `olx-demo.mjs`).
   - `"authUrl"` overrides the Imovirtual login page.
 - The token in `imovirtual-token` lasts 1 hour, and the refresh token about a year. **Each refresh returns a new refresh token.** The Lambda saves it every time. This is the only parameter the Lambda is allowed to write.
 - If the connection breaks (`Imovirtual not connected`), open `/oauth/imovirtual/start?token=<feed token>` again.

@@ -53,11 +53,13 @@ ZIP="$(mktemp -d)/listing-api.zip"
 (cd src && zip -qr "$ZIP" .)
 "${AWS[@]}" s3 cp "$ZIP" "s3://$BUCKET/$KEY" --quiet
 
-# 4. Deploy stack
+# 4. Deploy stack (the website URL, when the site stack exists, is used for Imovirtual test images)
+SITE_URL=$("${AWS[@]}" cloudformation describe-stacks --stack-name casa-douro-site --query "Stacks[0].Outputs[?OutputKey=='SiteUrl'].OutputValue" --output text 2>/dev/null || true)
+[ "$SITE_URL" = "None" ] && SITE_URL=""
 "${AWS[@]}" cloudformation deploy --stack-name "$STACK" --template-file template.yaml \
   --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset \
   --parameter-overrides CodeBucket="$BUCKET" CodeKey="$KEY" SsmPrefix="$SSM_PREFIX" \
-    SfUsername="$SF_USERNAME"
+    SfUsername="$SF_USERNAME" SiteUrl="${SITE_URL%/}"
 
 URL=$("${AWS[@]}" cloudformation describe-stacks --stack-name "$STACK" --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
 echo

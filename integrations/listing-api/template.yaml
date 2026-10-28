@@ -12,6 +12,7 @@ Parameters:
   AgencyAmi: { Type: String, Default: "AMI 00000" }
   AgencyEmail: { Type: String, Default: info@casadouro.example.com }
   AgencyPhone: { Type: String, Default: "+351 220 000 100" }
+  SiteUrl: { Type: String, Default: "", Description: "Agency website (CloudFront URL); test ad images are served from it" }
 
 Resources:
   Role:
@@ -60,6 +61,7 @@ Resources:
           AGENCY_AMI: !Ref AgencyAmi
           AGENCY_EMAIL: !Ref AgencyEmail
           AGENCY_PHONE: !Ref AgencyPhone
+          SITE_URL: !Ref SiteUrl
 
   LogGroup:
     Type: AWS::Logs::LogGroup

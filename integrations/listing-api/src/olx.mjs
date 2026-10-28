@@ -2,7 +2,9 @@
 // Docs: https://developer.olxgroup.com/docs (authorization flow, webhooks, publish advert).
 //
 // Secrets (SSM, under SSM_PREFIX):
-//   imovirtual-credentials  {"clientId","clientSecret","apiKey", optional "webhookSecret","authUrl","testMode"}
+//   imovirtual-credentials  {"clientId","clientSecret","apiKey", optional "webhookSecret","authUrl","testMode","autoSync"}
+//     autoSync: true lets the scheduled sync post / update / deactivate Imovirtual ads on its own.
+//     Off by default: ads only change through the /olx/adverts endpoints (OLX test account rules).
 //   imovirtual-token        written by the Lambda after "Connect": {access_token, refresh_token, expires_at}
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { SSMClient, PutParameterCommand } from "@aws-sdk/client-ssm";
@@ -10,7 +12,7 @@ import { SSMClient, PutParameterCommand } from "@aws-sdk/client-ssm";
 const ssm = new SSMClient({});
 export const OLX_API = "https://api.olxgroup.com";
 export const OLX_TOKEN_URL = `${OLX_API}/oauth/v1/token`;
-export const OLX_SITE_URN = "urn:site:imovirtualpt";
+export const OLX_SITE_URN = "urn:site:imovirtualcom"; // from GET /taxonomy/v1/categories/partner/<site>
 const DEFAULT_AUTH_URL = "https://www.imovirtual.com/pt/crm/authorization/";
 const USER_AGENT = "CasaDouroListingAPI";
 
@@ -88,6 +90,23 @@ export async function olxAccessToken(cfg) {
 
 // ---------- Adverts ----------
 
+// Every advert operation OLX offers. Results of POST / PUT / activate / deactivate / delete
+// arrive later by webhook; the API answers at once with a transaction id.
+export const olxAdverts = {
+  create: (cfg, payload) => olxRequest(cfg, "POST", "/advert/v1", payload),
+  update: (cfg, uuid, payload) => olxRequest(cfg, "PUT", `/advert/v1/${uuid}`, payload),
+  get: (cfg, uuid) => olxRequest(cfg, "GET", `/advert/v1/${uuid}/meta`),
+  list: (cfg, page = 1, limit = 50) => olxRequest(cfg, "GET", `/advert/v1/meta?page=${page}&limit=${limit}`),
+  activate: (cfg, uuid) => olxRequest(cfg, "POST", `/advert/v1/${uuid}/activate`),
+  deactivate: (cfg, uuid) => olxRequest(cfg, "POST", `/advert/v1/${uuid}/deactivate`),
+  remove: (cfg, uuid) => olxRequest(cfg, "DELETE", `/advert/v1/${uuid}`),
+};
+
+// Some OLX notifications wrap the whole event in "data" (see the advert lifecycle examples)
+export function olxUnwrap(e) {
+  return e && !e.object_id && e.data?.object_id ? e.data : e;
+}
+
 export async function olxRequest(cfg, method, path, body) {
   const token = await olxAccessToken(cfg);
   const res = await fetch(`${OLX_API}${path}`, {
@@ -101,7 +120,7 @@ export async function olxRequest(cfg, method, path, body) {
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
-  const out = await res.json().catch(() => ({}));
+  const out = res.status === 204 ? {} : await res.json().catch(() => ({}));
   if (!res.ok) {
     const detail = out.errors ? out.errors.map((e) => `${e.field}: ${e.message}`).join("; ") : out.message || JSON.stringify(out).slice(0, 200);
     throw new Error(`OLX ${method} ${path} failed (${res.status}): ${detail}`);
@@ -133,7 +152,7 @@ const CODE_TO_STATUS = {
 
 // Turns an OLX notification into the fields to write on the Portal Publication (Asset)
 export function olxEventToAsset(e) {
-  const d = e.data || {};
+  const d = e.data?.data && !e.data.code ? e.data.data : e.data || {};
   const now = new Date().toISOString();
   if (/_error$/.test(e.event_type || "")) {
     const why = [d.title, d.detail, ...(d.validation || []).map((v) => `${v.field}: ${v.detail}`)].filter(Boolean).join(" · ");
@@ -142,6 +161,7 @@ export function olxEventToAsset(e) {
   const fields = { Last_Sync__c: now };
   if (e.event_type === "advert_deleted_success") fields.Portal_Status__c = "Removed";
   else if (e.event_type === "advert_deactivated_success") fields.Portal_Status__c = "Paused";
+  else if (e.event_type === "advert_activated_success") fields.Portal_Status__c = "Published";
   else if (d.code && CODE_TO_STATUS[d.code]) fields.Portal_Status__c = CODE_TO_STATUS[d.code];
   if (d.url) fields.Listing_URL__c = d.url;
   if (fields.Portal_Status__c === "Published" && d.activated_at !== undefined) fields.Published_On__c = now.slice(0, 10);
