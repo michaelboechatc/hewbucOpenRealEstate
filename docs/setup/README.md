@@ -12,6 +12,7 @@ How to rebuild the Casa Douro kit in your own Salesforce Starter org and AWS acc
 | 1 | [Salesforce org](#1-salesforce-org) | Starter Suite org (trial works), Salesforce CLI | 15 min |
 | 2 | [Listing API on AWS](#2-listing-api-on-aws) | AWS account, AWS CLI, step 1 | 15 min |
 | 3 | [Website](#3-website) | Step 2 | 5 min |
+| 3b | [Property photos](#3b-property-photos) | Steps 2 and 3 | 5 min |
 | 4 | [Online payments (Stripe)](#4-online-payments-stripe) | Stripe account (sandbox is fine) | 20 min |
 | 5 | [Imovirtual (OLX)](#5-imovirtual-olx) | OLX partner approval (takes days) | 15 min + waiting |
 | 6 | [Check everything](#6-check-everything) | | 5 min |
@@ -134,6 +135,42 @@ Only public fields leave Salesforce: no owner, address, commission or mediation 
 
 ---
 
+## 3b. Property photos
+
+Owners send photos from their phone with a private link; you approve them; they go to the website, the feeds and Imovirtual. The photos bucket (`casa-douro-photos-<account>-<region>`) is created by step 2, and step 3 connects it to CloudFront at `/photos/*`.
+
+> **Order on a fresh install:** step 2, step 3, then run step 2's `deploy.sh` **once more**, so the API knows the website URL (for the links) and its CloudFront distribution (to clear the photo cache).
+
+1. **Send the owner a link** (valid 7 days; pass a number of days to change it, max 30):
+
+   ```sh
+   node scripts/photos/photos.mjs link CD-2026-019
+   ```
+
+   Send the printed `https://<site>/upload.html?ref=…&t=…` by SMS, WhatsApp or email. The owner opens it on the phone, picks photos and taps *Enviar fotos*. Photos are resized to 2048 px and GPS / camera data are removed on the phone before they're sent. An expired link shows "Este link expirou": send a new one.
+2. **Review:**
+
+   ```sh
+   node scripts/photos/photos.mjs list CD-2026-019
+   ```
+
+   Each upload has a preview link (valid 1 hour). Nothing is public yet.
+3. **Approve**, in the order they should appear (the first, or `--cover`, is the main photo):
+
+   ```sh
+   node scripts/photos/photos.mjs approve CD-2026-019 --all
+   node scripts/photos/photos.mjs approve CD-2026-019 3f2c….jpg 9a1b….jpg --cover 9a1b….jpg
+   ```
+
+   The photos are live at once in `/public/listings` and on CloudFront; visitors' browsers pick them up within 5 minutes (API cache), feed portals on their next pull. The property's portal ads are re-queued, so the next 15-minute sync re-sends them. At 6 photos, *At least 6 photos uploaded* is ticked on the property's onboarding checklist.
+4. **Remove** a published photo with `photos.mjs remove CD-2026-019 03.jpg`; delete uploads you won't use with `photos.mjs discard CD-2026-019 <key>` (they'd expire after 30 days anyway). Removing photos never unticks the checklist item; untick it yourself if the property drops below 6.
+
+The same actions are API endpoints (`/photos/link`, `/photos/incoming`, `/photos/approve`, `/photos/remove`, all with `x-api-key`), listed in [URLS.md](URLS.md#api-endpoints).
+
+**Check:** `node scripts/photos/photos.mjs link <a draft property>`, open the link, upload a photo, `list`, `approve --all`, then open `<site>/photos/<ref>/01.jpg`. `remove` it again when done.
+
+---
+
 ## 4. Online payments (Stripe)
 
 Starter includes a Commerce **Pay Now** store, but in a Portugal org it reports *"Commerce Stores are currently not available in your country or region"*. So this kit uses **Stripe Payment Links**. Salesforce still holds each service's price and link; the website just reads them.
@@ -218,15 +255,17 @@ Category and attribute codes (`urn:concept:…`) follow OLX's published examples
 Run the regression test:
 
 ```sh
-SF_ORG=starter-demo node scripts/test/regression.mjs              # all 34 checks
-SF_ORG=starter-demo node scripts/test/regression.mjs --read-only  # 31 checks, creates nothing
+SF_ORG=starter-demo node scripts/test/regression.mjs              # all 40 checks
+SF_ORG=starter-demo node scripts/test/regression.mjs --read-only  # 35 checks, creates nothing
 ```
 
-It checks the org, the API, AWS and the website, and prints PASS / FAIL for each. Three end-to-end checks create temporary `[regression] …` records and delete them at the end, even if a check fails:
+It checks the org, the API, AWS and the website, and prints PASS / FAIL for each. The read-only photo checks refuse missing, forged, expired and other-property upload links, disallowed file types and sizes, and direct access to the photos bucket. Five end-to-end checks create temporary `[regression] …` records or test photos and delete them at the end, even if a check fails:
 
 - **Flows:** a property edit marks its ads *Pending*; a rental deal moved to *Contract Signed* sets the property to *Reserved*, then *Closed Won* sets it to *Rented*.
 - **Onboarding:** a new sale property has 8 open items (3 common + 5 sale); rent items don't count for a sale; switched to rent with every item ticked, nothing is open.
 - **Meet me:** a real booking creates a Lead (source *Website*, *Property of Interest* set) and an Event in the lead owner's calendar, and returns an `.ics` invite.
+- **Photos, publish:** a generated 32×24 test image (with fake GPS data) is uploaded for a published property through a fresh link, approved, and checked on CloudFront (no EXIF left), in `/public/listings` and the website feed; then removed.
+- **Photos, onboarding:** 6 test photos on a temporary draft property tick *At least 6 photos uploaded*; removing one doesn't untick it.
 
 To check by hand instead:
 

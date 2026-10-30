@@ -27,6 +27,7 @@ Every credential the kit uses: what it is, where it comes from, where it's store
 | 9 | Stripe | **No key needed.** Payment links are public URLs | Stripe dashboard → Payment Links | Salesforce Product *Display URL* | You |
 | 10 | AWS credentials | Running `deploy.sh` / `set-secret.sh` | AWS IAM | `~/.aws/credentials` (profile) | You |
 | 11 | Salesforce CLI login | Deploying metadata, seeding data | `sf org login web` | Salesforce CLI's own store | You |
+| 12 | Photo upload secret | Signs the owners' photo upload links (HMAC-SHA256 over property + expiry) | Random, created by `deploy.sh` | SSM `photo-upload-secret` | Script |
 
 ## Details
 
@@ -60,6 +61,8 @@ aws ssm get-parameter --with-decryption --name /casa-douro/listing-api/api-key -
 
 To rotate one, run `./integrations/listing-api/set-secret.sh api-key` (or `feed-token`), then update every place that uses it: portal feed URLs, OLX app settings, your own scripts.
 
+`photo-upload-secret` (12) works the same way. Rotating it (`set-secret.sh photo-upload-secret`) invalidates every upload link already sent; nothing else uses it.
+
 ### 6–7. OLX (Imovirtual)
 
 - `imovirtual-credentials` is one line of JSON:
@@ -90,6 +93,7 @@ You'd only need a secret key (`sk_test_…` / `sk_live_…`) or a webhook signin
 | `sf-private-key`, `sf-client-id` | `src/salesforce.mjs` (JWT login) |
 | `api-key`, `feed-token` | `src/index.mjs` (endpoint auth) |
 | `olx-webhook-secret` | `src/olx.mjs` → `olxSignatureValid` |
+| `photo-upload-secret` | `src/photos.mjs` → `uploadToken` / `checkUploadToken` |
 | `imovirtual-credentials`, `imovirtual-token` | `src/olx.mjs`, `src/portals.mjs` |
 
 The Lambda's IAM role (`integrations/listing-api/template.yaml`) can read `/casa-douro/listing-api/*`, write only `imovirtual-token`, and invoke itself (OLX events are processed in the background).

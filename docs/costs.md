@@ -12,7 +12,9 @@ Prices checked October 2026 where marked ✓; others are estimates. Always confi
 | AWS Lambda | ~3,000 sync runs + ~20,000 API calls | **€0** (inside the always-free 1M requests / 400k GB-s) |
 | AWS CloudFront | ~5 GB transfer, ~100k requests | **€0** (inside the always-free 1 TB / 10M requests) |
 | AWS S3 | < 1 GB | **< €0.05** |
-| SSM Parameter Store | 5 standard parameters | **€0** |
+| AWS S3 property photos | 150 listings × ~20 photos × ~0.5 MB ≈ 1.5 GB (Standard, ~€0.024/GB-month) + requests; delivery through CloudFront (free tier above) | **≈ €0.05** |
+| CloudFront invalidations | 1 per photo approval / removal; first 1,000 paths a month free | **€0** |
+| SSM Parameter Store | 9 standard parameters | **€0** |
 | EventBridge schedule | 1 rule | **€0** |
 | CloudWatch Logs | a few MB, 14-day retention | **< €0.50** |
 | **Total (excl. transaction fees)** | | **≈ €126** |

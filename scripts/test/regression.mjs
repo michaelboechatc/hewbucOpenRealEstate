@@ -7,6 +7,8 @@
 //   SF_ORG=starter-demo node scripts/test/regression.mjs              # everything
 //   SF_ORG=starter-demo node scripts/test/regression.mjs --read-only  # skip the end-to-end group
 //
+// The photo end-to-end checks upload a generated 32×24 test image (no people, no places) and remove it again.
+//
 // Optional: AWS_PROFILE (default "default"), REGION (default eu-central-1),
 //           API_STACK (casa-douro-listing-api), SITE_STACK (casa-douro-site), SSM_PREFIX (/casa-douro/listing-api)
 import { execFileSync } from "node:child_process";
@@ -68,6 +70,30 @@ async function http(url, opts = {}) {
   return { status: res.status, headers: res.headers, text, json, ms: Date.now() - t0 };
 }
 
+// ---------- photo helpers ----------
+// Generated 32×24 gradient JPEG with an EXIF block, plus an extra APP1 "EXIF" segment holding a fake GPS
+// marker, so the test can check that published photos carry no metadata.
+const TEST_JPEG = (() => {
+  const base = Buffer.from("/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAIKADAAQAAAABAAAAGAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgAGAAgAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMABAQEBAQEBgQEBgkGBgYJDAkJCQkMDwwMDAwMDxIPDw8PDw8SEhISEhISEhUVFRUVFRkZGRkZHBwcHBwcHBwcHP/bAEMBBAUFBwcHDAcHDB0UEBQdHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHf/dAAQAAv/aAAwDAQACEQMRAD8A+W7TROny101ponT5a7i00Tp8tdNaaJ0+Wv1DFZx5niZFn+2pxFponT5a6a00Tp8tdxaaJ0+WumtNE6fLXymKzjzP6AyLP9tT/9DYtNE6fLXTWmidPlp9p2rprTtXNisVU7n855FjKumoy00Tp8tdPaaJ0+Wn2naumtO1fJ4rFVO5/QGRYyrpqf/Z", "base64");
+  const payload = Buffer.from("Exif\0\0GPS-TEST-41.1496N-8.6109W");
+  const app1 = Buffer.concat([Buffer.from([0xff, 0xe1]), Buffer.from([(payload.length + 2) >> 8, (payload.length + 2) & 255]), payload]);
+  return Buffer.concat([base.subarray(0, 2), app1, base.subarray(2)]);
+})();
+// Upload token like the Lambda's (to test expired / forged links)
+const photoToken = (ref, exp) => `${exp}.${createHmac("sha256", PHOTO_SECRET).update(`photos|${ref}|${exp}`).digest("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_")}`;
+const apiJson = (path, body, headers = {}) => http(`${API}${path}`, { method: body ? "POST" : "GET", headers: { "content-type": "application/json", ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) });
+const admin = (path, body) => apiJson(path, body, { "x-api-key": KEY });
+const tokenOf = (url) => new URL(url).searchParams.get("t");
+async function uploadTestPhotos(ref, t, n) {
+  const r = await apiJson("/photos/upload-url", { ref, t, files: Array.from({ length: n }, (_, i) => ({ name: `regression-${i + 1}.jpg`, type: "image/jpeg", size: TEST_JPEG.length })) });
+  assert(r.status === 200 && r.json.uploads?.length === n, `upload-url ${r.status}: ${r.text.slice(0, 160)}`);
+  for (const u of r.json.uploads) {
+    const put = await http(u.url, { method: "PUT", headers: u.headers, body: TEST_JPEG });
+    assert(put.status === 200, `S3 PUT ${put.status}: ${put.text.slice(0, 160)}`);
+  }
+  return r.json.uploads.map((u) => u.key);
+}
+
 // ---------- setup ----------
 const API = stackOutput(API_STACK, "ApiUrl").replace(/\/$/, "");
 const SITE = stackOutput(SITE_STACK, "SiteUrl").replace(/\/$/, "");
@@ -75,6 +101,8 @@ const BUCKET = stackOutput(SITE_STACK, "BucketName");
 const KEY = secret("api-key");
 const FEED = secret("feed-token");
 const OLX_SECRET = secret("olx-webhook-secret");
+const PHOTO_SECRET = secret("photo-upload-secret");
+const PHOTOS_BUCKET = stackOutput(API_STACK, "PhotosBucket");
 console.log(`Org ${ORG} · API ${API} · Site ${SITE}`);
 
 // ---------- Salesforce ----------
@@ -289,6 +317,46 @@ await test("CORS allows the website origin", async () => {
   assert(allow === "*" || allow === SITE, `allow-origin: ${allow}`);
 });
 
+await test("Photo upload link: required, forged, expired and other-property tokens refused", async () => {
+  const ref = (await http(`${API}/public/listings`)).json[0].reference;
+  const now = Math.floor(Date.now() / 1000);
+  const session = (r, t) => apiJson(`/photos/session?ref=${encodeURIComponent(r)}${t ? `&t=${encodeURIComponent(t)}` : ""}`);
+  assert((await session(ref)).status === 401, "no token accepted");
+  assert((await session(ref, "123.abc")).status === 401, "garbage token accepted");
+  const forged = photoToken(ref, now + 3600).replace(/.$/, (c) => (c === "A" ? "B" : "A"));
+  assert((await session(ref, forged)).status === 401, "forged token accepted");
+  const expired = await session(ref, photoToken(ref, now - 60));
+  assert(expired.status === 401 && expired.json?.reason === "expired", `expired token: ${expired.status} ${expired.text.slice(0, 80)}`);
+  assert((await session("CD-0000-000", photoToken(ref, now + 3600))).status === 401, "token for another property accepted");
+  const valid = await session(ref, photoToken(ref, now + 3600));
+  assert(valid.status === 200 && valid.json.ref === ref, `valid token: ${valid.status}`);
+  const noKey = await apiJson("/photos/link", { ref });
+  assert(noKey.status === 401, `/photos/link without x-api-key: ${noKey.status}`);
+  return `${ref}: 5 bad tokens refused, valid one accepted`;
+});
+
+await test("Photo upload URLs only for JPEG/PNG/HEIC/WebP up to 15 MB, max 40 files", async () => {
+  const ref = (await http(`${API}/public/listings`)).json[0].reference;
+  const t = photoToken(ref, Math.floor(Date.now() / 1000) + 3600);
+  const ask = (files) => apiJson("/photos/upload-url", { ref, t, files });
+  for (const [type, size] of [["image/gif", 1000], ["application/pdf", 1000], ["text/html", 10], ["image/svg+xml", 500], ["image/jpeg", 15 * 1048576 + 1], ["image/jpeg", 0]]) {
+    const r = await ask([{ name: "x", type, size }]);
+    assert(r.status === 400, `${type} ${size} B accepted (${r.status})`);
+  }
+  const many = await ask(Array.from({ length: 41 }, () => ({ name: "x.jpg", type: "image/jpeg", size: 1000 })));
+  assert(many.status === 400, `41 files accepted (${many.status})`);
+  const ok = await ask(["image/jpeg", "image/png", "image/heic", "image/webp"].map((type) => ({ name: "x", type, size: 1000 })));
+  assert(ok.status === 200 && ok.json.uploads.every((u) => u.key.startsWith(`incoming/${ref}/`) && u.url.includes("X-Amz-Signature")), `allowed types: ${ok.status}`);
+  return "gif/pdf/html/svg, 15 MB+1, 0 B and 41 files refused; nothing uploaded";
+});
+
+await test("Photos bucket isn't publicly readable or listable", async () => {
+  for (const p of ["", "photos/", "incoming/"]) {
+    const r = await http(`https://${PHOTOS_BUCKET}.s3.${REGION}.amazonaws.com/${p}${p ? "x.jpg" : ""}`);
+    assert(r.status === 403, `direct S3 /${p}: ${r.status}`);
+  }
+});
+
 // ---------- End-to-end (temporary records) ----------
 // These create records named "[regression] …" and delete them at the end, even when a check fails.
 // Skip them with --read-only.
@@ -382,6 +450,93 @@ if (!READ_ONLY) {
       if (left.length) throw new Error(`could not delete: ${left.map(([o, id]) => `${o} ${id}`).join(", ")}`);
     }
   });
+
+  // Uses a published website property with no photos yet, so the feed check is real; removed afterwards.
+  await test("Photos: link → upload → approve → CloudFront, feed, public API (EXIF stripped); cleaned up", async () => {
+    const published = (await http(`${API}/public/listings`)).json;
+    const target = published.find((l) => !l.photos && l.status === "Published"); // the feed has Published only, not Reserved
+    if (!target) return "skipped: every website property already has photos";
+    const ref = target.reference;
+    let keys = [], approved = [];
+    try {
+      const link = await admin("/photos/link", { ref, days: 1 });
+      assert(link.status === 200 && link.json.url.startsWith(`${SITE}/upload.html?ref=${ref}&t=`), `link ${link.status}: ${link.text.slice(0, 120)}`);
+      const t = tokenOf(link.json.url);
+      assert((await apiJson(`/photos/session?ref=${ref}&t=${encodeURIComponent(t)}`)).status === 200, "fresh link refused");
+
+      // The presigned URL is bound to the declared size and type
+      const r = await apiJson("/photos/upload-url", { ref, t, files: [{ name: "a.jpg", type: "image/jpeg", size: TEST_JPEG.length }] });
+      const wrongSize = await http(r.json.uploads[0].url, { method: "PUT", headers: r.json.uploads[0].headers, body: Buffer.concat([TEST_JPEG, Buffer.alloc(10)]) });
+      assert(wrongSize.status === 403, `PUT with another size: ${wrongSize.status}`);
+      const wrongType = await http(r.json.uploads[0].url, { method: "PUT", headers: { "content-type": "text/html" }, body: TEST_JPEG });
+      assert(wrongType.status === 403, `PUT with another type: ${wrongType.status}`);
+
+      keys = await uploadTestPhotos(ref, t, 1);
+      const inc = await admin(`/photos/incoming?ref=${ref}`);
+      const mine = inc.json.incoming.find((p) => p.key === keys[0]);
+      assert(mine, "upload not listed in incoming");
+      assert((await http(mine.previewUrl)).status === 200, "preview link doesn't open");
+      assert((await http(`${SITE}/${keys[0]}`)).status === 404, "incoming/ reachable through the website");
+
+      const ap = await admin("/photos/approve", { ref, keys });
+      assert(ap.status === 200 && ap.json.approved.length === 1, `approve ${ap.status}: ${ap.text.slice(0, 200)}`);
+      approved = ap.json.approved.map((a) => a.name);
+      assert(approved[0] === "01.jpg", `first photo named ${approved[0]}`);
+
+      const img = await fetch(`${SITE}/photos/${ref}/01.jpg`);
+      const bytes = Buffer.from(await img.arrayBuffer());
+      assert(img.status === 200 && img.headers.get("content-type") === "image/jpeg", `CloudFront 01.jpg: ${img.status} ${img.headers.get("content-type")}`);
+      assert(bytes[0] === 0xff && bytes[1] === 0xd8, "not a JPEG");
+      assert(!bytes.includes(Buffer.from("GPS-TEST")) && !bytes.includes(Buffer.from("Exif")), "published photo still has EXIF / GPS data");
+      const idx = await http(`${SITE}/photos/${ref}/index.json`);
+      assert(idx.status === 200 && idx.json?.cover === "01.jpg", `index.json ${idx.status}`);
+      assert((await http(`https://${PHOTOS_BUCKET}.s3.${REGION}.amazonaws.com/photos/${ref}/01.jpg`)).status === 403, "approved photo readable straight from S3");
+
+      const url = `${SITE}/photos/${ref}/01.jpg`;
+      const pub = (await http(`${API}/public/listings`)).json.find((l) => l.reference === ref);
+      assert(pub?.cover === url, `public API cover: ${pub?.cover}`);
+      const feed = await http(`${API}/feed/website.xml?token=${FEED}`);
+      assert(feed.text.includes(`<url>${url}</url>`), "website feed has no photo URL");
+      assert(!(await admin(`/photos/incoming?ref=${ref}`)).json.incoming.some((p) => p.key === keys[0]), "approved upload still in incoming");
+      return `${ref}: ${bytes.length} B JPEG live, in feed + public API`;
+    } finally {
+      const rm = await admin("/photos/remove", { ref, names: approved, incoming: keys });
+      const after = await admin(`/photos/incoming?ref=${ref}`);
+      if (rm.status !== 200 && (approved.length || keys.length)) throw new Error(`cleanup failed: ${rm.status} ${rm.text.slice(0, 120)}`);
+      if (after.json?.published) throw new Error(`cleanup: ${ref} still has published photos`);
+    }
+  });
+
+  await test("Photos: 6 approved photos tick the onboarding item; removing them doesn't untick", async () => {
+    const ref = `REGTEST-${Date.now().toString(36).toUpperCase()}`;
+    let account, property, keys = [], approved = [];
+    try {
+      const type = soql("SELECT Id FROM Product2 WHERE Family = 'Property' LIMIT 1")[0].Id;
+      account = create("Account", `Name='${tag} photos owner'`);
+      // Draft, no portals: never in the website, feeds or sync
+      property = create("Asset", `Name='${tag} photos' AccountId=${account} Product2Id=${type} Reference__c=${ref} Status=Draft Onboarding_Checks__c='Owner ID and NIF checked'`);
+      const t = tokenOf((await admin("/photos/link", { ref })).json.url);
+      keys = await uploadTestPhotos(ref, t, 6);
+      const five = await admin("/photos/approve", { ref, keys: keys.slice(0, 5) });
+      assert(five.status === 200 && five.json.salesforce.onboarding === "unchanged", `5 photos: ${five.text.slice(0, 160)}`);
+      approved.push(...five.json.approved.map((a) => a.name));
+      const six = await admin("/photos/approve", { ref, keys: keys.slice(5), cover: keys[5] });
+      assert(six.status === 200, `6th photo: ${six.status} ${six.text.slice(0, 160)}`);
+      approved.push(...six.json.approved.map((a) => a.name));
+      assert(six.json.index.cover === "06.jpg", `cover ${six.json.index.cover}, expected 06.jpg`);
+      const checks = () => soql(`SELECT Onboarding_Checks__c FROM Asset WHERE Id = '${property}'`)[0].Onboarding_Checks__c || "";
+      assert(checks().split(";").includes("At least 6 photos uploaded") && checks().includes("Owner ID and NIF checked"), `after 6 photos: "${checks()}"`);
+      const rm = await admin("/photos/remove", { ref, names: ["01.jpg"] });
+      assert(rm.status === 200 && /only 5 photos/.test(rm.json.salesforce.onboarding), `remove: ${rm.text.slice(0, 160)}`);
+      approved = approved.filter((n) => n !== "01.jpg");
+      assert(checks().includes("At least 6 photos uploaded"), "item unticked automatically");
+      return `${ref}: ticked at 6, kept at 5 (agent warned)`;
+    } finally {
+      if (approved.length || keys.length) await admin("/photos/remove", { ref, names: approved, incoming: keys }).catch(() => {});
+      const left = [["Asset", property], ["Account", account]].filter(([o, id]) => id && remove(o, id).status !== 0);
+      if (left.length) throw new Error(`could not delete: ${left.map(([o, id]) => `${o} ${id}`).join(", ")}`);
+    }
+  });
 }
 
 // ---------- Infrastructure ----------
@@ -413,10 +568,15 @@ await test("Scheduled sync ran in the last 30 minutes without errors", () => {
 group("Website");
 
 await test("Pages load", async () => {
-  for (const p of ["/", "/imoveis.html", "/imovel.html?ref=CD-2026-028", "/servicos.html", "/assets/app.js", "/assets/styles.css", "/config.js"]) {
+  for (const p of ["/", "/imoveis.html", "/imovel.html?ref=CD-2026-028", "/servicos.html", "/upload.html", "/assets/app.js", "/assets/upload.js", "/assets/styles.css", "/config.js"]) {
     const r = await http(`${SITE}${p}`);
     assert(r.status === 200, `${p}: ${r.status}`);
   }
+});
+
+await test("Upload page is not indexed", async () => {
+  const r = await http(`${SITE}/upload.html`);
+  assert(/<meta name="robots" content="noindex/.test(r.text), "upload.html has no robots noindex");
 });
 
 await test("Security headers", async () => {

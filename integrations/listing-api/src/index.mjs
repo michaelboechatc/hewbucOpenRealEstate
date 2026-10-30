@@ -16,7 +16,9 @@
 //   GET  /meet?listing=CD-…              public      "Meet me" page: visitor requests a call
 //   GET  /meet/button.js                 public      embeddable "Meet me" button
 //   POST /meet                           public      creates Lead + Salesforce Event, returns .ics invite
-//   GET  /public/listings, /public/services  public  website data (public fields only)
+//   GET  /public/listings, /public/services  public  website data (public fields only, + approved photo URLs)
+//   GET  /photos/session, POST /photos/upload-url  upload token  owner sends photos (see photos.mjs)
+//   POST /photos/link, GET /photos/incoming, POST /photos/approve, /photos/remove  x-api-key  photo review
 //
 // EventBridge invokes the handler with {"source":"casa-douro.schedule"} to run the sync.
 import { timingSafeEqual } from "node:crypto";
@@ -29,12 +31,13 @@ import { planSync, runSync } from "./sync.mjs";
 import { olxConfigured, olxState, olxStateValid, olxAuthorizeUrl, olxExchangeCode, olxSignatureValid, olxEventToAsset, olxUnwrap } from "./olx.mjs";
 import { olxAdmin } from "./olx-admin.mjs";
 import { meetPage, buttonScript, bookMeeting } from "./meet.mjs";
-import { PUBLIC_LISTING_SOQL, PUBLIC_SERVICE_SOQL, toPublicListing, toPublicService } from "./public.mjs";
+import { PUBLIC_LISTING_SOQL, PUBLIC_SERVICE_SOQL, toPublicListing, toPublicService, withPublicPhotos } from "./public.mjs";
+import { photosOwner, photosAdmin, readIndex } from "./photos.mjs";
 
 const ssm = new SSMClient({});
 let cfg = null;
 
-const SECRETS = ["sf-private-key", "sf-client-id", "api-key", "feed-token", "imovirtual-credentials", "imovirtual-token", "olx-webhook-secret"];
+const SECRETS = ["sf-private-key", "sf-client-id", "api-key", "feed-token", "imovirtual-credentials", "imovirtual-token", "olx-webhook-secret", "photo-upload-secret"];
 const lambda = new LambdaClient({});
 
 async function loadConfig() {
@@ -66,6 +69,7 @@ async function loadConfig() {
         return null;
       }
     })(),
+    photoSecret: get("photo-upload-secret") || null,
     siteUrl: process.env.SITE_URL || null,
     agency: {
       name: process.env.AGENCY_NAME,
@@ -139,7 +143,8 @@ export async function handler(event) {
 
     // --- public data for the agency website (public fields only, see public.mjs)
     if (method === "GET" && path === "/public/listings") {
-      const rows = (await sf.query(PUBLIC_LISTING_SOQL)).map(toPublicListing);
+      const rows = await Promise.all((await sf.query(PUBLIC_LISTING_SOQL)).map(toPublicListing)
+        .map(async (l) => withPublicPhotos(l, await readIndex(l.reference), c.siteUrl)));
       return { statusCode: 200, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" }, body: JSON.stringify(rows) };
     }
     if (method === "GET" && path === "/public/services") {
@@ -190,6 +195,12 @@ export async function handler(event) {
       return html(200, "Imovirtual ligada", `Conta ligada. Permissões: ${t.scope || "n/d"}. Pode fechar esta página.`);
     }
 
+    // --- owner photo upload (signed link from POST /photos/link)
+    if (path === "/photos/session" || path === "/photos/upload-url") {
+      const r = await photosOwner(sf, c, method, path, qs, body);
+      return { ...json(r.status, r.body), headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } };
+    }
+
     // --- portal webhooks (leads, ad status)
     m = path.match(/^\/webhooks\/([^/]+)$/);
     if (method === "POST" && m) {
@@ -225,6 +236,11 @@ export async function handler(event) {
     }
 
     if (method === "POST" && path === "/leads") return json(201, await createLead(sf, { ...body, source: body.source || "Website" }));
+
+    if (path.startsWith("/photos/")) {
+      const r = await photosAdmin(sf, c, method, path, qs, body);
+      if (r) return json(r.status, r.body);
+    }
 
     if (path.startsWith("/olx/")) {
       const r = await olxAdmin(sf, c, method, path, qs);

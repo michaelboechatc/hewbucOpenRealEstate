@@ -8,6 +8,7 @@
 |---|---|
 | Agency website | <https://d34kq6ap6miean.cloudfront.net> |
 | Listings / services pages | `/imoveis.html`, `/imovel.html?ref=CD-2026-028`, `/servicos.html` |
+| Owner photo upload | `/upload.html?ref=…&t=…` (only with a link from `POST /photos/link`; not indexed) |
 
 The demo runs on fictional data. Its API isn't meant for public use.
 
@@ -31,6 +32,13 @@ The demo runs on fictional data. Its API isn't meant for public use.
 | POST | `/olx/adverts/{ref}/preview` | `x-api-key` | The payload that would be sent (works before connecting) |
 | POST | `/olx/adverts/{ref}/publish` · `/update` · `/deactivate` · `/activate` | `x-api-key` | OLX `POST`, `PUT`, deactivate, activate. Results arrive by webhook |
 | DELETE | `/olx/adverts/{ref}` | `x-api-key` | OLX `DELETE /advert/v1/{uuid}` |
+| GET | `/photos/session?ref=…&t=…` | upload token | Owner's upload page: is the link valid, property title, limits |
+| POST | `/photos/upload-url` `{"ref","t","files":[{"name","type","size"}]}` | upload token | Presigned S3 PUT URLs (JPEG/PNG/HEIC/WebP, ≤ 15 MB, ≤ 40 per request) into `incoming/<ref>/` |
+| POST | `/photos/link` `{"ref","days"}` | `x-api-key` | Upload link for the owner: `<SITE>/upload.html?ref=…&t=…` (default 7 days, max 30) |
+| GET | `/photos/incoming?ref=…` | `x-api-key` | Uploads waiting for review (1-hour preview links) and the published photos |
+| POST | `/photos/approve` `{"ref","keys":[…],"cover"}` | `x-api-key` | Publish these uploads in this order as `photos/<ref>/NN.jpg` (metadata stripped), update `index.json`, re-queue ads |
+| POST | `/photos/remove` `{"ref","names":[…],"incoming":[…]}` | `x-api-key` | Unpublish photos and / or discard uploads |
+| GET | `<SITE>/photos/<ref>/index.json`, `<SITE>/photos/<ref>/NN.jpg` | none (CloudFront) | Approved photos and their order / cover |
 | GET | `/listings[?portal=…]` | `x-api-key` | Portal-ready properties |
 | GET | `/listings/{Id or CD-ref}` | `x-api-key` | One property, including what's missing for portals |
 | GET | `/sync/plan` | `x-api-key` | What the next sync would do (nothing is sent) |

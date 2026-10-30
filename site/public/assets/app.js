@@ -31,7 +31,7 @@ async function getJson(livePath, fallback) {
 const listings = () => getJson("/public/listings", "data/listings.json");
 const services = () => getJson("/public/services", "data/services.json");
 
-// ---------- illustration (no photos in the demo: each listing gets a drawn facade) ----------
+// ---------- illustration (listings without approved photos get a drawn facade) ----------
 function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
 export function art(l, { big = false } = {}) {
   const h = hash(l.reference);
@@ -76,13 +76,17 @@ export function art(l, { big = false } = {}) {
   </svg>`;
 }
 
+// Approved photo (l.cover / l.photos come from photos/<ref>/index.json via the API), else the illustration
+const photo = (src, alt, eager) => `<img src="${esc(src)}" alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+const media = (l, { big = false } = {}) => (l.cover ? photo(l.cover, l.title, big) : art(l, { big }));
+
 // ---------- pieces ----------
 const priceText = (l) => (l.operation === "rent" ? `${eur(l.price)}/mês` : eur(l.price));
 const kindText = (l) => [pt(l.propertyType), l.typology].filter(Boolean).join(" ");
 
 function card(l) {
   return `<a class="card" href="imovel.html?ref=${encodeURIComponent(l.reference)}">
-    <div class="media">${art(l)}
+    <div class="media">${media(l)}
       <div class="badges">${l.operation === "rent" ? `<span class="badge rent">Arrendar</span>` : `<span class="badge">Comprar</span>`}
       ${l.status === "Reserved" ? `<span class="badge reserved">Reservado</span>` : ""}</div></div>
     <div class="body">
@@ -101,7 +105,7 @@ export async function homePage() {
   const featured = all.filter((l) => l.status !== "Reserved").slice(0, 6);
   el.innerHTML = featured.length ? featured.map(card).join("") : `<div class="empty">Novos imóveis em breve.</div>`;
   const hero = document.getElementById("hero-art");
-  if (hero && all[0]) hero.innerHTML = art(all.find((l) => l.propertyType === "House") || all[0], { big: true });
+  if (hero && all[0]) hero.innerHTML = media(all.find((l) => l.propertyType === "House") || all[0], { big: true });
   document.querySelectorAll("[data-meet]").forEach((a) => (a.href = meetUrl()));
 }
 
@@ -142,7 +146,9 @@ export async function detailPage() {
   ].filter(([, v]) => v != null && v !== "");
   el.innerHTML = `
     <div>
-      <div class="media">${art(l, { big: true })}</div>
+      <div class="media" id="main-photo">${media(l, { big: true })}</div>
+      ${l.photos?.length > 1 ? `<div class="thumbs" role="group" aria-label="Fotografias">${l.photos.map((u, i) =>
+        `<button type="button" data-src="${esc(u)}" aria-label="Fotografia ${i + 1} de ${l.photos.length}" aria-pressed="${i === 0}">${photo(u, "", false)}</button>`).join("")}</div>` : ""}
       <h1 style="margin-top:20px">${esc(l.title)}</h1>
       <div class="meta">${esc(l.zone)} · Classe energética ${energyBadge(l.energyRating)}</div>
       <div class="facts">${facts.map(([k, v]) => `<div class="fact"><small>${esc(k)}</small><strong>${esc(v)}</strong></div>`).join("")}</div>
@@ -156,6 +162,11 @@ export async function detailPage() {
       <a class="btn ghost" href="servicos.html">Vender ou arrendar o seu imóvel?</a>
       <p class="meta" style="margin-top:14px">Escolha a hora; o agente liga-lhe ou envia link de vídeo. Recebe o convite para o calendário de imediato.</p>
     </aside>`;
+  el.querySelector(".thumbs")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-src]"); if (!b) return;
+    el.querySelector("#main-photo").innerHTML = photo(b.dataset.src, l.title, true);
+    el.querySelectorAll(".thumbs button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  });
 }
 
 export async function servicesPage() {

@@ -6,9 +6,14 @@ Parameters:
     Type: String
     Default: ""
     Description: Listing API URL. /oauth/* on the website is redirected there (OLX sends the login code to the website address).
+  PhotosBucket:
+    Type: String
+    Default: ""
+    Description: Property photos bucket (listing API stack). CloudFront serves its photos/* at /photos/*.
 
 Conditions:
   HasApi: !Not [!Equals [!Ref ApiUrl, ""]]
+  HasPhotos: !Not [!Equals [!Ref PhotosBucket, ""]]
 
 Resources:
   # OLX returns the Imovirtual login to <site>/oauth/imovirtual/callback: pass it to the API with its query string
@@ -70,6 +75,23 @@ Resources:
             DomainName: !GetAtt Bucket.RegionalDomainName
             OriginAccessControlId: !GetAtt OriginAccessControl.Id
             S3OriginConfig: { OriginAccessIdentity: "" }
+          - !If
+            - HasPhotos
+            - Id: photos
+              DomainName: !Sub ${PhotosBucket}.s3.${AWS::Region}.amazonaws.com
+              OriginAccessControlId: !GetAtt OriginAccessControl.Id
+              S3OriginConfig: { OriginAccessIdentity: "" }
+            - !Ref AWS::NoValue
+        # Approved photos. Photos are cached (1 day, cleared by the listing API on change); index.json says max-age=60.
+        CacheBehaviors: !If
+          - HasPhotos
+          - - PathPattern: /photos/*
+              TargetOriginId: photos
+              ViewerProtocolPolicy: redirect-to-https
+              Compress: true
+              CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized (honours the objects' Cache-Control)
+              ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03 # Managed-SecurityHeadersPolicy
+          - !Ref AWS::NoValue
         DefaultCacheBehavior:
           TargetOriginId: s3
           ViewerProtocolPolicy: redirect-to-https
@@ -99,6 +121,30 @@ Resources:
             Condition:
               StringEquals:
                 AWS:SourceArn: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}
+
+  # CloudFront may read approved photos only, never incoming/ (unreviewed uploads)
+  PhotosBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: HasPhotos
+    Properties:
+      Bucket: !Ref PhotosBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub arn:aws:s3:::${PhotosBucket}/photos/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}
+          - Sid: HttpsOnly
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource: [!Sub "arn:aws:s3:::${PhotosBucket}", !Sub "arn:aws:s3:::${PhotosBucket}/*"]
+            Condition:
+              Bool: { aws:SecureTransport: "false" }
 
 Outputs:
   BucketName: { Value: !Ref Bucket }

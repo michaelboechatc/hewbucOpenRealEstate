@@ -6,13 +6,13 @@
 #   ./set-secret.sh imovirtual-credentials   # OLX app credentials, as one line of JSON:
 #       {"clientId":"...","clientSecret":"...","apiKey":"...","webhookSecret":"..."}
 set -euo pipefail
-NAME="${1:?Usage: ./set-secret.sh <sf-client-id|imovirtual-credentials|api-key|feed-token>}"
+NAME="${1:?Usage: ./set-secret.sh <sf-client-id|imovirtual-credentials|api-key|feed-token|photo-upload-secret>}"
 PROFILE="${AWS_PROFILE:-default}"
 REGION="${REGION:-eu-central-1}"
 SSM_PREFIX="/casa-douro/listing-api"
 case "$NAME" in
-  sf-client-id|imovirtual-credentials|api-key|feed-token) ;;
-  *) echo "Unknown secret name. Use one of: sf-client-id, imovirtual-credentials, api-key, feed-token."
+  sf-client-id|imovirtual-credentials|api-key|feed-token|photo-upload-secret) ;;
+  *) echo "Unknown secret name. Use one of: sf-client-id, imovirtual-credentials, api-key, feed-token, photo-upload-secret."
      echo "Pass only the name here; you'll paste the value at the hidden prompt."; exit 1 ;;
 esac
 

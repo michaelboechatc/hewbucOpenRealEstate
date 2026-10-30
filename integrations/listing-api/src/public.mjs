@@ -2,6 +2,7 @@
 // Never add owner, address, commission, mediation or Salesforce IDs here.
 
 import { FEATURES, PROPERTY_WHERE, bedroomsOf, featuresOf } from "./listings.mjs";
+import { photoUrls } from "./photo-urls.mjs";
 
 export const PUBLIC_LISTING_SOQL =
   "SELECT Reference__c, Name, Description, Listing_Type__c, Status, Product2.Property_Type__c, Product2.Typology__c, " +
@@ -33,6 +34,12 @@ export function toPublicListing(a) {
     energyRating: a.Energy_Rating__c,
     description: { pt: a.Description },
   };
+}
+
+// Approved photos (photos/<ref>/index.json) → cover + photo URLs on the website
+export function withPublicPhotos(listing, index, siteUrl) {
+  const photos = photoUrls(index, siteUrl);
+  return photos ? { ...listing, cover: photos[0], photos } : listing;
 }
 
 export function toPublicService(p) {

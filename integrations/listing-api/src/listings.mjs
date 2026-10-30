@@ -1,6 +1,9 @@
 // Read properties (top-level Assets) from Salesforce and shape them for portals.
 import { soqlString } from "./salesforce.mjs";
 
+// Approved photos (S3) are attached here. Loaded lazily: site/build.mjs imports this module without the AWS SDK.
+const withPhotos = async (listings) => (await import("./photos.mjs")).withPhotos(listings, process.env.SITE_URL);
+
 export const PORTALS = ["Idealista", "Imovirtual", "Casa SAPO", "SUPERCASA", "Website"];
 
 // Key-feature checkboxes on the property (Asset) → feature names used by the portals and the website
@@ -26,14 +29,14 @@ export async function readyListings(sf, portal) {
   let where = `${PROPERTY_WHERE} AND Status IN ('Ready to Publish', 'Published')`;
   if (portal) where += ` AND Portals__c INCLUDES (${soqlString(portal)})`;
   const rows = await sf.query(`SELECT ${FIELDS} FROM Asset WHERE ${where} ORDER BY LastModifiedDate DESC LIMIT 500`);
-  return rows.map(toListing);
+  return withPhotos(rows.map(toListing));
 }
 
 // By property reference (CD-2026-028) or Salesforce Id
 export async function listingById(sf, id) {
   const field = /^02i[a-zA-Z0-9]{12}([a-zA-Z0-9]{3})?$/.test(id) ? "Id" : "Reference__c";
   const rows = await sf.query(`SELECT ${FIELDS} FROM Asset WHERE ${PROPERTY_WHERE} AND ${field} = ${soqlString(id)} LIMIT 1`);
-  return rows[0] ? toListing(rows[0]) : null;
+  return rows[0] ? (await withPhotos([toListing(rows[0])]))[0] : null;
 }
 
 export const bedroomsOf = (typology) => (typology ? (typology === "T5+" ? 5 : Number(typology.slice(1))) : null);
@@ -70,6 +73,7 @@ function toListing(a) {
 
 // Generic XML feed. Feed-based portals (Casa SAPO / SUPERCASA / Idealista via partner)
 // each publish their own spec; map these tags to it once you have it.
+// Photos use the common <images><image id><url> shape (Kyero style), cover first.
 export function toXmlFeed(listings, agency) {
   const x = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const items = listings
@@ -90,6 +94,7 @@ export function toXmlFeed(listings, agency) {
     <features>${l.features.map((f) => `<feature>${x(f)}</feature>`).join("")}</features>
     <title lang="pt">${x(l.title)}</title>
     <description lang="pt">${x(l.description.pt)}</description>
+    <images>${(l.photos || []).map((u, i) => `<image id="${i + 1}"${i === 0 ? ' cover="true"' : ""}><url>${x(u)}</url></image>`).join("")}</images>
   </property>`
     )
     .join("\n");

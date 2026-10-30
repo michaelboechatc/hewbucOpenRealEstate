@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Enviar fotografias · Casa Douro Imóveis</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+<script src="config.js"></script>
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <a href="index.html" aria-label="Casa Douro Imóveis, início"><picture><source srcset="assets/logo-dark.svg" media="(prefers-color-scheme: dark)"><img class="logo" src="assets/logo.svg" alt="Casa Douro Imóveis" width="188" height="40"></picture></a>
+</div></header>
+<main>
+<div class="wrap upload">
+  <div class="gold-rule"></div>
+  <h1>Fotografias do seu imóvel</h1>
+  <p class="lead" id="intro">A verificar o link…</p>
+
+  <div class="notice bad" id="problem" role="alert" hidden></div>
+
+  <section class="panel" id="picker" hidden aria-labelledby="pick-title">
+    <h2 id="pick-title" style="font-size:22px">Escolha as fotografias</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="files" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple>
+      <strong>Toque para escolher fotos</strong>
+      <span class="note">ou arraste-as para aqui · JPEG, PNG, WebP ou HEIC</span>
+    </label>
+    <p class="note" style="margin-top:12px">Antes do envio, as fotos são reduzidas no seu dispositivo (até 2048 px) e a localização GPS e os dados da câmara são removidos. A agência revê-as antes de as publicar.</p>
+    <ul class="shots" id="shots" aria-live="polite"></ul>
+    <div class="actions">
+      <button class="btn" id="send" type="button" disabled>Enviar fotos</button>
+      <span class="note" id="status" role="status"></span>
+    </div>
+  </section>
+
+  <section class="panel" id="done" hidden>
+    <h2 style="font-size:22px">Obrigado, fotos recebidas.</h2>
+    <p id="done-text">A agência vai revê-las e avisa quando estiverem publicadas.</p>
+    <button class="btn ghost" id="more" type="button">Enviar mais fotos</button>
+  </section>
+
+  <p class="note" style="margin-top:24px">Dicas: luz natural, divisões arrumadas, fotos na horizontal. Uma foto da fachada, uma por divisão e as vistas, se as houver. Evite pessoas e matrículas.</p>
+</div>
+</main>
+<footer class="site"><div class="wrap">
+  <div><p>Rua de Cedofeita 100, 4050-174 Porto<br>+351 220 000 100 · info@casadouro.example.com</p></div>
+  <div><p><strong>AMI 00000</strong> · Mediação imobiliária licenciada (demo)</p>
+  <p class="demo-note">Agência fictícia criada para uma demonstração de Salesforce Starter Suite.</p></div>
+</div></footer>
+<script type="module" src="assets/upload.js"></script>
+</body>
+</html>

@@ -9,6 +9,7 @@
 | Properties, deals, leads, calendar, checklist, Path | Salesforce Starter | Agents' daily tool. Point-and-click, no code. |
 | Payment links | Stripe Payment Links (Pay Now where available) | Starter's Pay Now store isn't available in Portugal yet, so checkout runs on Stripe. Salesforce keeps the service, price and link. |
 | Website | AWS CloudFront + private S3 | Starter has no public website builder for listings. Static site = fast, ~free. |
+| Property photos | Private S3 bucket (`casa-douro-photos-…`), served by the same CloudFront at `/photos/*` | Starter has 1 GB of file storage, and portals need public image URLs. Salesforce keeps the checklist item; the images live next to the website. |
 | Listing API | AWS Lambda (Node.js, no dependencies) | Starter can't run custom code (Apex). Talks to Salesforce over the REST API. |
 | Sync schedule | AWS EventBridge (every 15 min) | Sends only ads marked Pending / changed / to remove. |
 | Secrets | AWS SSM Parameter Store (SecureString) | JWT key, API key, feed token, portal credentials. Never in git. |
@@ -20,10 +21,12 @@
 3. **Payments**: service buttons link to the payment link (Stripe, or Pay Now where available) stored in the service's *Display URL* field in Salesforce; Stripe returns buyers to `servicos.html?pago=1`.
 4. **Portal sync**: editing a property marks its Portal Publications *Pending* (flow). Every 15 min the Lambda publishes / updates / removes ads and writes back status, URL, hash and errors.
 5. **Feeds and leads**: feed portals pull `/feed/{portal}.xml`; portal webhooks and website forms create Leads linked to the property.
+6. **Photos**: the agent creates an upload link for the owner (`POST /photos/link`, signed, valid 7 days). The owner's browser resizes each photo to 2048 px and re-encodes it as JPEG (EXIF/GPS removed), then uploads it straight to `incoming/<ref>/` with a presigned URL. The agent reviews and approves (`/photos/approve`): the Lambda strips metadata again, writes `photos/<ref>/01.jpg…` and `index.json`, clears the CloudFront cache and re-queues the property's portal ads. From then on the website, `/public/listings`, the XML feeds (`<images>`) and the Imovirtual payload use the photos. At 6 approved photos the onboarding item *At least 6 photos uploaded* is ticked. Unreviewed uploads expire after 30 days.
 
 ## Security notes
 
 - Lambda logs in with the JWT bearer flow through an **External Client App**, pre-authorised for one permission set only.
 - The website bucket is private; only CloudFront can read it (Origin Access Control).
+- The photos bucket is private too. CloudFront may read `photos/*` only, never `incoming/` (unreviewed uploads). Uploads need a link signed with an HMAC secret (SSM `photo-upload-secret`) that names one property and expires; each presigned URL is bound to the file's type and exact size (max 15 MB, JPEG/PNG/HEIC/WebP), and only JPEGs can be approved. The upload page is `noindex` and sends no referrer.
 - Public endpoints (`/public/*`, `/meet`) expose public listing fields only; `/meet` has a honeypot and input limits. For production, add rate limiting (e.g. AWS WAF) and a CAPTCHA on Meet me.
 - Admin endpoints (`/listings`, `/sync`, `/leads`) require the `x-api-key` header; feeds and webhooks require a token.

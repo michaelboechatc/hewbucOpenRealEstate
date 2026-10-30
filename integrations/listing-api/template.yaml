@@ -12,9 +12,52 @@ Parameters:
   AgencyAmi: { Type: String, Default: "AMI 00000" }
   AgencyEmail: { Type: String, Default: info@casadouro.example.com }
   AgencyPhone: { Type: String, Default: "+351 220 000 100" }
-  SiteUrl: { Type: String, Default: "", Description: "Agency website (CloudFront URL); test ad images are served from it" }
+  SiteUrl: { Type: String, Default: "", Description: "Agency website (CloudFront URL); photos, upload page and test ad images are served from it" }
+  SiteDistributionId: { Type: String, Default: "", Description: "Website CloudFront distribution; its /photos/<ref>/* cache is cleared when photos change" }
+
+Conditions:
+  HasSite: !Not [!Equals [!Ref SiteUrl, ""]]
+  HasDistribution: !Not [!Equals [!Ref SiteDistributionId, ""]]
 
 Resources:
+  # Property photos. Private: owners upload to incoming/ with presigned URLs from the Lambda, the agent
+  # approves, approved photos go to photos/ and CloudFront (site stack) serves photos/* only.
+  PhotosBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub casa-douro-photos-${AWS::AccountId}-${AWS::Region}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-unreviewed-uploads
+            Status: Enabled
+            Prefix: incoming/
+            ExpirationInDays: 30
+          - Id: abort-incomplete-uploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 }
+      # The upload page (website origin) PUTs straight to S3
+      CorsConfiguration: !If
+        - HasSite
+        - CorsRules:
+            - AllowedOrigins: [!Ref SiteUrl]
+              AllowedMethods: [PUT, POST]
+              AllowedHeaders: [content-type]
+              ExposedHeaders: [ETag]
+              MaxAge: 3600
+        - !Ref AWS::NoValue
+
   Role:
     Type: AWS::IAM::Role
     Properties:
@@ -40,6 +83,25 @@ Resources:
               - Effect: Allow
                 Action: lambda:InvokeFunction
                 Resource: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:casa-douro-listing-api
+        # Least privilege on the photos bucket: presigned uploads into incoming/, review, publish to photos/
+        - PolicyName: photos
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject, s3:DeleteObject]
+                Resource: [!Sub "${PhotosBucket.Arn}/incoming/*", !Sub "${PhotosBucket.Arn}/photos/*"]
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt PhotosBucket.Arn
+                Condition:
+                  StringLike: { "s3:prefix": ["incoming/*", "photos/*"] }
+              - !If
+                - HasDistribution
+                - Effect: Allow
+                  Action: cloudfront:CreateInvalidation
+                  Resource: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${SiteDistributionId}
+                - !Ref AWS::NoValue
 
   Function:
     Type: AWS::Lambda::Function
@@ -48,7 +110,7 @@ Resources:
       Runtime: nodejs22.x
       Architectures: [arm64]
       Handler: index.handler
-      MemorySize: 256
+      MemorySize: 512 # photo approval holds a few images in memory
       Timeout: 20
       Role: !GetAtt Role.Arn
       Code: { S3Bucket: !Ref CodeBucket, S3Key: !Ref CodeKey }
@@ -62,6 +124,8 @@ Resources:
           AGENCY_EMAIL: !Ref AgencyEmail
           AGENCY_PHONE: !Ref AgencyPhone
           SITE_URL: !Ref SiteUrl
+          SITE_DISTRIBUTION_ID: !Ref SiteDistributionId
+          PHOTOS_BUCKET: !Ref PhotosBucket
 
   LogGroup:
     Type: AWS::Logs::LogGroup
@@ -121,3 +185,5 @@ Resources:
 Outputs:
   ApiUrl:
     Value: !GetAtt Url.FunctionUrl
+  PhotosBucket:
+    Value: !Ref PhotosBucket

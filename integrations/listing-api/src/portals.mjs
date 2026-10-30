@@ -63,7 +63,7 @@ function olxFloor(floor) {
   return n > 10 ? "floor-higher-10" : `floor-${n}`;
 }
 
-// Test images on the agency website (the demo keeps no photos in Salesforce)
+// Test images on the agency website, used while a property has no approved photos (see photos.mjs)
 export const olxTestImages = (siteUrl) =>
   siteUrl ? [1, 2].map((i) => ({ url: `${siteUrl.replace(/\/$/, "")}/media/olx-test-${i}.jpg` })) : [];
 
@@ -82,7 +82,8 @@ export function imovirtualPayload(l, agency, test, siteUrl) {
     description: test ? OLX_TEST_DESCRIPTION : l.description.pt,
     price: { value: Number(l.price) || 0, currency: "EUR" },
     location: { lat, lon, exact: false },
-    images: olxTestImages(siteUrl),
+    // Approved property photos (cover first, OLX takes the first as main image); test images until there are some
+    images: l.photos?.length ? l.photos.slice(0, 30).map((url) => ({ url })) : olxTestImages(siteUrl),
     attributes: [
       ...(rooms != null && ["apartments", "houses"].includes(kind) ? attr("number-of-rooms", rooms > 10 ? concept("more") : concept(rooms)) : []),
       ...attr("net-area-m2", l.netArea),

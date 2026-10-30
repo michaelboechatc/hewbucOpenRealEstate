@@ -17,6 +17,7 @@ The demo agency is fictional: *Casa Douro Imóveis*, Porto. All people, emails a
 | **Portal publications** | Child Assets of the property, one per portal (Idealista, Imovirtual, Casa SAPO, SUPERCASA, Website), with status, URL, portal advert ID and sync flags |
 | **Listing API** (`integrations/listing-api`) | AWS Lambda: portal sync every 15 min, XML feeds, lead intake, portal webhooks, and a **"Meet me"** button that books a call in Salesforce |
 | **Agency website** (`site/`) | Branded static site on CloudFront + S3 (PT-PT): listings with filters, property pages with Meet me, services with **Pagar agora** buttons (Stripe or Pay Now payment links). Public fields only |
+| **Property photos** (`/photos/*`, `scripts/photos`) | Owners upload from the phone with a signed link (resized, GPS removed in the browser); the agent approves; photos go to the website, the XML feeds and Imovirtual. Private S3 bucket behind the same CloudFront; ticks the "6 photos" onboarding item |
 | **Brand kit** (`brand/`) | Logo, mark, colours, type and tone of voice for the demo agency |
 | **Demo data** (`series/01-real-estate/data`) | 10 accounts, 14 contacts, 9 properties, 6 agency services with prices, 20 leads, 8 deals, 7 portal ads |
 
