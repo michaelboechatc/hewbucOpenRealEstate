@@ -9,13 +9,13 @@
   <processType>AutoLaunchedFlow</processType>
   <recordUpdates><name>Mark_Pending</name><label>Mark publications pending</label><locationX>50</locationX><locationY>200</locationY>
     <filterLogic>and</filterLogic>
-    <filters><field>Product2Id</field><operator>EqualTo</operator><value><elementReference>$Record.Id</elementReference></value></filters>
-    <filters><field>Portal_Status__c</field><operator>NotEqualTo</operator><value><stringValue>Removed</stringValue></value></filters>
+    <filters><field>ParentId</field><operator>EqualTo</operator><value><elementReference>$Record.Id</elementReference></value></filters>
+    <filters><field>Status</field><operator>NotEqualTo</operator><value><stringValue>Removed</stringValue></value></filters>
     <inputAssignments><field>Sync_Status__c</field><value><stringValue>Pending</stringValue></value></inputAssignments>
     <object>Asset</object></recordUpdates>
   <start><locationX>50</locationX><locationY>0</locationY><connector><targetReference>Mark_Pending</targetReference></connector>
     <filterLogic>and</filterLogic>
-    <filters><field>Family</field><operator>EqualTo</operator><value><stringValue>Property</stringValue></value></filters>
-    <object>Product2</object><recordTriggerType>Update</recordTriggerType><triggerType>RecordAfterSave</triggerType></start>
+    <filters><field>ParentId</field><operator>IsNull</operator><value><booleanValue>true</booleanValue></value></filters>
+    <object>Asset</object><recordTriggerType>Update</recordTriggerType><triggerType>RecordAfterSave</triggerType></start>
   <status>Active</status>
 </Flow>

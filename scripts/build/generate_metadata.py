@@ -74,45 +74,47 @@ ZONES = ["Porto Centro", "Foz do Douro", "Boavista", "Matosinhos", "Vila Nova de
 PTYPES = ["Apartment", "House", "Land", "Commercial", "Garage"]
 TYPOLOGY = ["T0", "T1", "T2", "T3", "T4", "T5+"]
 
-# ---- Product2 = Property listing ----
+# ---- Product2 = generic property type ("T1 Apartment", "T2 House", ...) ----
+# Family = 'Property'. Agency services (Pay Now / Stripe) are Product2 too, Family = 'Agency Service'.
 P = "Product2"
-field(P, "Listing_Type__c", "Listing Type", "Picklist", values=["Sale", "Rent"], default="Sale")
-field(P, "Listing_Status__c", "Listing Status", "Picklist",
-      values=["Draft", "Ready to Publish", "Published", "Reserved", "Sold", "Rented", "Withdrawn"], default="Draft",
-      help="Ready to Publish and Published are blocked until every portal requirement is met (see Missing for Portals).")
 field(P, "Property_Type__c", "Property Type", "Picklist", values=PTYPES)
 field(P, "Typology__c", "Typology", "Picklist", values=TYPOLOGY, help="Portuguese typology: T2 = 2 bedrooms.")
-field(P, "Condition__c", "Condition", "Picklist", values=["New", "Renovated", "Good", "To renovate"])
-# Standard fields used too: Name = portal headline, ProductCode = property ref,
-# Description = description (PT), DisplayUrl = video / virtual tour, IsActive = active listing.
-field(P, "Price__c", "Price", "Currency", help="Sale price, or monthly rent for rentals.")
-field(P, "Gross_Area__c", "Gross Area (m²)", "Number", precision=7)
-field(P, "Net_Area__c", "Net Area (m²)", "Number", precision=7)
-field(P, "Bathrooms__c", "Bathrooms", "Number", precision=2)
-field(P, "Floor__c", "Floor", "Text", length=10)
-field(P, "Features__c", "Features", "MultiselectPicklist",
-      values=["Elevator", "Parking", "Balcony", "Terrace", "Garden", "Pool", "Sea view", "River view",
-              "Air conditioning", "Central heating", "Furnished", "Storage room", "Equipped kitchen"])
-field(P, "Address__c", "Address", "Text", length=255, help="Street, number and postal code, e.g. Rua Brito Capelo 77, 4450-073")
-field(P, "Zone__c", "Zone", "Picklist", values=ZONES)
-field(P, "Energy_Rating__c", "Energy Rating", "Picklist", values=["A+", "A", "B", "B-", "C", "D", "E", "F", "Exempt"],
+
+# ---- Asset = one property (top level) or one portal publication (child, ParentId = the property) ----
+# Starter allows 25 custom fields per object and both share them, so standard fields carry a lot:
+#   property:    Name = portal headline, Product2Id = property type, AccountId = owner, Price = sale price
+#                or monthly rent, Status = listing status, Description = description (PT)
+#   publication: Name = "Imovirtual · CD-2026-028", Status = portal status, SerialNumber = portal's advert id,
+#                Description = last sync error
+A = "Asset"
+field(A, "Reference__c", "Reference", "Text", length=40, external_id=True,
+      help="Property: agency reference (CD-2026-028). Publication: portal + reference (IMOVIRTUAL-CD-2026-028).")
+field(A, "Listing_Type__c", "Listing Type", "Picklist", values=["Sale", "Rent"], default="Sale")
+field(A, "Net_Area__c", "Area (m²)", "Number", precision=7, help="Net (useful) area. Portals show this one.")
+field(A, "Bathrooms__c", "Bathrooms", "Number", precision=2)
+field(A, "Floor__c", "Floor", "Text", length=10)
+field(A, "Address__c", "Address", "Text", length=255, help="Street, number and postal code, e.g. Rua Brito Capelo 77, 4450-073")
+field(A, "Zone__c", "Zone", "Picklist", values=ZONES)
+field(A, "Energy_Rating__c", "Energy Rating", "Picklist", values=["A+", "A", "B", "B-", "C", "D", "E", "F", "Exempt"],
       help="Mandatory in every property ad in Portugal (DL 101-D/2020).")
-field(P, "Energy_Certificate_No__c", "Energy Certificate No.", "Text", length=30)
-field(P, "Usage_License__c", "Usage License (Licença de Utilização)", "Checkbox")
-field(P, "Owner__c", "Owner / Landlord", "Lookup", to="Account", rel="Properties", rel_label="Properties")
-field(P, "Mediation_Contract_No__c", "Mediation Contract No.", "Text", length=30,
-      help="Contrato de mediação imobiliária. Required before advertising (Lei 15/2013).")
-field(P, "Mediation_Expiry__c", "Mediation Expiry", "Date")
-field(P, "Commission_Pct__c", "Agreed Commission %", "Percent", precision=5, scale=2,
-      help="Commission agreed with the owner in the mediation contract. Used as default on deals for this property.")
-field(P, "Photos_Count__c", "Photos Uploaded", "Number", precision=3)
-field(P, "Description_EN__c", "Description (EN)", "LongTextArea")
+# Key features: one checkbox each (api name, label shown on the site and portals)
+FEATURES = [
+    ("Pool__c", "Pool"), ("Garden__c", "Garden"), ("Parking__c", "Parking"), ("Elevator__c", "Elevator"),
+    ("Air_Conditioning__c", "Air conditioning"), ("Central_Heating__c", "Central heating"),
+    ("Terrace_Balcony__c", "Terrace / balcony"), ("Furnished__c", "Furnished"),
+    ("Sea_River_View__c", "Sea / river view"), ("Equipped_Kitchen__c", "Equipped kitchen"),
+]
+for api, label in FEATURES:
+    field(A, api, label, "Checkbox")
 # Onboarding: documents and checks before the agency takes a property on.
-# Energy certificate, usage licence, mediation contract and photos already have their own fields.
 ONBOARD_COMMON = [
     ("Owner ID and NIF checked", "Citizen card or passport and NIF of every owner. Companies: certidão comercial and RCBE. AML duty (Lei 83/2017)."),
+    ("Mediation contract signed", "Contrato de mediação imobiliária with the owner, including the agreed commission. Required before advertising (Lei 15/2013)."),
     ("Caderneta Predial received", "Tax record from Finanças: article, area, typology and owner match what you advertise."),
+    ("Energy certificate received", "Certificado Energético in date; the rating goes in Energy Rating. Tick it if the property is exempt."),
+    ("Usage licence received", "Licença de Utilização from the Câmara. Tick it for land or pre-1951 buildings (exempt)."),
     ("Property visited and measured", "Agent visited, checked the condition and measured the rooms."),
+    ("At least 6 photos uploaded", "Portals rank ads with fewer photos lower; Idealista asks for 6 or more."),
 ]
 ONBOARD_SALE = [
     ("Certidão Permanente: no liens", "Land registry certificate: owner confirmed; mortgages, liens or seizures listed."),
@@ -128,8 +130,8 @@ ONBOARD_RENT = [
     ("Utility contracts and meter readings", "Water, power and gas: who holds each contract, readings at handover."),
     ("Multi-risk insurance", "Building and contents insurance in place (owner or condominium)."),
 ]
-field(P, "Onboarding_Checks__c", "Onboarding Checks Done", "MultiselectPicklist",
-      values=[l for l, _ in ONBOARD_COMMON + ONBOARD_SALE + ONBOARD_RENT], lines=10,
+field(A, "Onboarding_Checks__c", "Onboarding Checks Done", "MultiselectPicklist",
+      values=[l for l, _ in ONBOARD_COMMON + ONBOARD_SALE + ONBOARD_RENT], lines=9,
       help="Filled in by the Onboarding Checklist button. Sale and rent have different items.")
 
 
@@ -140,24 +142,26 @@ def open_items(items):
 ONBOARD_OPEN = (f'({open_items(ONBOARD_COMMON)}) + IF(ISPICKVAL(Listing_Type__c, "Rent"), '
                 f'{open_items(ONBOARD_RENT)}, {open_items(ONBOARD_SALE)})')
 PORTALS = ["Idealista", "Imovirtual", "Casa SAPO", "SUPERCASA", "Website"]
-field(P, "Portals__c", "Publish On", "MultiselectPicklist", values=PORTALS, lines=5)
+field(A, "Portals__c", "Publish On", "MultiselectPicklist", values=PORTALS, lines=5)
 MISSING = (
+    'IF(NOT(ISBLANK(ParentId)), "", '
+    'IF(ISBLANK(Product2Id), "Property type (Product); ", "") & '
     'IF(ISPICKVAL(Energy_Rating__c, ""), "Energy rating; ", "") & '
-    'IF(AND(ISBLANK(Energy_Certificate_No__c), NOT(ISPICKVAL(Energy_Rating__c, "Exempt"))), "Energy certificate no.; ", "") & '
-    'IF(ISBLANK(Price__c), "Price; ", "") & '
-    'IF(ISBLANK(Gross_Area__c), "Gross area; ", "") & '
-    'IF(AND(OR(ISPICKVAL(Property_Type__c, "Apartment"), ISPICKVAL(Property_Type__c, "House")), ISPICKVAL(Typology__c, "")), "Typology; ", "") & '
+    'IF(ISBLANK(Price), "Price; ", "") & '
+    'IF(ISBLANK(Net_Area__c), "Area; ", "") & '
     'IF(OR(ISBLANK(Address__c), ISPICKVAL(Zone__c, "")), "Address / zone; ", "") & '
     'IF(LEN(Name) > 70, "Headline (Name) over 70 characters; ", "") & '
-    'IF(OR(ISBLANK(Photos_Count__c), Photos_Count__c < 6), "At least 6 photos; ", "") & '
-    'IF(ISBLANK(Mediation_Contract_No__c), "Mediation contract; ", "") & '
-    'IF(AND(NOT(Usage_License__c), NOT(ISPICKVAL(Property_Type__c, "Land"))), "Usage license; ", "") & '
-    f'IF(({ONBOARD_OPEN}) > 0, "Onboarding checklist: " & TEXT({ONBOARD_OPEN}) & " open; ", "")'
+    f'IF(({ONBOARD_OPEN}) > 0, "Onboarding checklist: " & TEXT({ONBOARD_OPEN}) & " open; ", ""))'
 )
-field(P, "Missing_for_Portals__c", "Missing for Portals", "Formula:Text", formula=MISSING,
-      help="What still has to be filled in before the listing can go to Idealista, Imovirtual, Casa SAPO or SUPERCASA.")
-# Ready_for_Portals__c (a checkbox = ISBLANK(Missing_for_Portals__c)) was removed to make room for
-# Onboarding_Checks__c: Starter allows 25 custom fields per object.
+field(A, "Missing_for_Portals__c", "Missing for Portals", "Formula:Text", formula=MISSING,
+      help="What still has to be done before the property can go to Idealista, Imovirtual, Casa SAPO or SUPERCASA.")
+# Publication fields (child assets)
+field(A, "Portal__c", "Portal", "Picklist", values=PORTALS)
+field(A, "Listing_URL__c", "Listing URL", "Url", help="Public link to the ad on the portal.")
+field(A, "Sync_Status__c", "Sync Status", "Picklist", values=["Pending", "Synced", "Error"], default="Pending",
+      help="Pending = the listing API will (re)send this ad on its next run. Set automatically when the property changes.")
+field(A, "Synced_Hash__c", "Synced Hash", "Text", length=64,
+      help="Fingerprint of the listing as last sent. The API skips ads whose content did not change.")
 
 # ---- Lead ----
 L = "Lead"
@@ -168,37 +172,20 @@ field(L, "Property_Type__c", "Property Type", "Picklist", values=PTYPES)
 field(L, "Typology__c", "Typology", "Picklist", values=TYPOLOGY)
 field(L, "Financing__c", "Financing", "Picklist", values=["Cash", "Mortgage pre-approved", "Mortgage needed", "Not applicable"])
 
-field(L, "Property_of_Interest__c", "Property of Interest", "Lookup", to="Product2", rel="Interested_Leads", rel_label="Interested Leads",
-      help="Set automatically when the lead comes from a portal ad.")
-
-# ---- Asset = one publication of a property on one portal ----
-A = "Asset"
-field(A, "Portal__c", "Portal", "Picklist", values=PORTALS)
-field(A, "Portal_Status__c", "Portal Status", "Picklist", values=["Draft", "Published", "Paused", "Rejected", "Removed"], default="Draft")
-field(A, "Listing_URL__c", "Listing URL", "Url", help="Public link to the ad on the portal.")
-field(A, "Portal_Listing_Id__c", "Portal Listing ID", "Text", length=60, external_id=True,
-      help="Portal-side ID, prefixed by portal (e.g. IMOVIRTUAL-123456). Lets an integration create or update this record in one call.")
-field(A, "Published_On__c", "Published On", "Date")
-field(A, "Views__c", "Views", "Number", precision=8)
-field(A, "Leads_Received__c", "Leads Received", "Number", precision=6)
-field(A, "Last_Sync__c", "Last Sync", "DateTime")
-field(A, "Sync_Status__c", "Sync Status", "Picklist", values=["Pending", "Synced", "Error"], default="Pending",
-      help="Pending = the listing API will (re)send this ad on its next run. Set automatically when the property changes.")
-field(A, "Sync_Error__c", "Sync Error", "Text", length=255)
-field(A, "Synced_Hash__c", "Synced Hash", "Text", length=64,
-      help="Fingerprint of the listing as last sent. The API skips ads whose content did not change.")
+field(L, "Property_of_Interest__c", "Property of Interest", "Lookup", to="Asset", rel="Interested_Leads", rel_label="Interested Leads",
+      help="Set automatically when the lead comes from a portal ad or the website.")
 
 # ---- Opportunity = Deal ----
 O = "Opportunity"
 field(O, "Deal_Type__c", "Deal Type", "Picklist", values=["Purchase", "Rental"],
       help="Purchase: Amount = sale price. Rental: Amount = monthly rent.")
-field(O, "Property__c", "Property", "Lookup", to="Product2", rel="Deals", rel_label="Deals")
+field(O, "Property__c", "Property", "Lookup", to="Asset", rel="Deals", rel_label="Deals")
 field(O, "Commission_Pct__c", "Commission % (sale)", "Percent", precision=5, scale=2,
-      help="Leave blank to use the property's agreed commission, or 5%.")
+      help="Leave blank for 5%.")
 field(O, "Commission_Months__c", "Commission (months of rent)", "Number", precision=3, scale=1,
       help="Rentals only. Leave blank for 1 month of rent.")
 COMM = ('IF(ISPICKVAL(Deal_Type__c, "Rental"), Amount * BLANKVALUE(Commission_Months__c, 1), '
-        'Amount * BLANKVALUE(Commission_Pct__c, BLANKVALUE(Property__r.Commission_Pct__c, 0.05)))')
+        'Amount * BLANKVALUE(Commission_Pct__c, 0.05))')
 field(O, "Commission_Amount__c", "Commission (excl. VAT)", "Formula:Currency", formula=COMM)
 field(O, "Commission_VAT__c", "Commission VAT (23%)", "Formula:Currency", formula=f"({COMM}) * 0.23")
 field(O, "Commission_Total__c", "Commission (incl. VAT)", "Formula:Currency", formula=f"({COMM}) * 1.23")
@@ -263,10 +250,10 @@ vrule(O, "Deal_Type_Required_After_Viewing",
       'AND(ISPICKVAL(Deal_Type__c, ""), NOT(ISPICKVAL(StageName, "New Enquiry")), NOT(ISPICKVAL(StageName, "Closed Lost")))',
       "Set the Deal Type (Purchase or Rental) before moving past New Enquiry.",
       "Deal type drives commission and the checklist.", "Deal_Type__c")
-vrule(P, "Cannot_Publish_Incomplete",
-      'AND(OR(ISPICKVAL(Listing_Status__c, "Ready to Publish"), ISPICKVAL(Listing_Status__c, "Published")), NOT(ISBLANK(Missing_for_Portals__c)))',
-      "Listing is not ready for the portals. Check the Missing for Portals field.",
-      "Portals reject ads without energy rating, price, area, photos, etc.", "Listing_Status__c")
+vrule(A, "Cannot_Publish_Incomplete",
+      'AND(ISBLANK(ParentId), OR(ISPICKVAL(Status, "Ready to Publish"), ISPICKVAL(Status, "Published")), NOT(ISBLANK(Missing_for_Portals__c)))',
+      "Property is not ready for the portals. Check the Missing for Portals field.",
+      "Portals reject ads without energy rating, price, area, photos, etc.", "Status")
 
 
 # ---------- picklist value sets ----------
@@ -289,6 +276,12 @@ write("standardValueSets/OpportunityStage.standardValueSet-meta.xml", f"<Standar
 SOURCES = ["Idealista", "Imovirtual", "Casa SAPO", "SUPERCASA", "Website", "Referral", "Walk-in", "Phone", "Other"]
 sv = "".join(f"<standardValue><fullName>{esc(s)}</fullName><default>false</default><label>{esc(s)}</label></standardValue>" for s in SOURCES)
 write("standardValueSets/LeadSource.standardValueSet-meta.xml", f"<StandardValueSet {NS}><sorted>false</sorted>{sv}</StandardValueSet>")
+
+# Property: Draft → Ready to Publish → Published → Reserved → Sold / Rented (or Withdrawn).
+# Publication: Draft, Published, Paused, Rejected, Removed.
+ASSET_STATUS = ["Draft", "Ready to Publish", "Published", "Reserved", "Sold", "Rented", "Withdrawn", "Paused", "Rejected", "Removed"]
+sv = "".join(f"<standardValue><fullName>{esc(s)}</fullName><default>{'true' if s == 'Draft' else 'false'}</default><label>{esc(s)}</label></standardValue>" for s in ASSET_STATUS)
+write("standardValueSets/AssetStatus.standardValueSet-meta.xml", f"<StandardValueSet {NS}><sorted>false</sorted>{sv}</StandardValueSet>")
 
 
 # ---------- path with guidance ----------
@@ -452,8 +445,8 @@ flow2 = f"""
   <recordUpdates><name>Update_Property</name><label>Update property</label>{loc(50, 420)}
     <filterLogic>and</filterLogic>
     <filters><field>Id</field><operator>EqualTo</operator><value><elementReference>$Record.Property__c</elementReference></value></filters>
-    <inputAssignments><field>Listing_Status__c</field><value><elementReference>New_Property_Status</elementReference></value></inputAssignments>
-    <object>Product2</object></recordUpdates>
+    <inputAssignments><field>Status</field><value><elementReference>New_Property_Status</elementReference></value></inputAssignments>
+    <object>Asset</object></recordUpdates>
   <start>{loc(50, 0)}<connector><targetReference>Status_Changed</targetReference></connector>
     <filterLogic>and</filterLogic>
     <filters><field>StageName</field><operator>IsChanged</operator><value><booleanValue>true</booleanValue></value></filters>
@@ -474,14 +467,14 @@ flow3 = f"""
   <processType>AutoLaunchedFlow</processType>
   <recordUpdates><name>Mark_Pending</name><label>Mark publications pending</label>{loc(50, 200)}
     <filterLogic>and</filterLogic>
-    <filters><field>Product2Id</field><operator>EqualTo</operator><value><elementReference>$Record.Id</elementReference></value></filters>
-    <filters><field>Portal_Status__c</field><operator>NotEqualTo</operator><value><stringValue>Removed</stringValue></value></filters>
+    <filters><field>ParentId</field><operator>EqualTo</operator><value><elementReference>$Record.Id</elementReference></value></filters>
+    <filters><field>Status</field><operator>NotEqualTo</operator><value><stringValue>Removed</stringValue></value></filters>
     <inputAssignments><field>Sync_Status__c</field><value><stringValue>Pending</stringValue></value></inputAssignments>
     <object>Asset</object></recordUpdates>
   <start>{loc(50, 0)}<connector><targetReference>Mark_Pending</targetReference></connector>
     <filterLogic>and</filterLogic>
-    <filters><field>Family</field><operator>EqualTo</operator><value><stringValue>Property</stringValue></value></filters>
-    <object>Product2</object><recordTriggerType>Update</recordTriggerType><triggerType>RecordAfterSave</triggerType></start>
+    <filters><field>ParentId</field><operator>IsNull</operator><value><booleanValue>true</booleanValue></value></filters>
+    <object>Asset</object><recordTriggerType>Update</recordTriggerType><triggerType>RecordAfterSave</triggerType></start>
   <status>Active</status>
 </Flow>"""
 write("flows/Property_Change_Marks_Publications_Pending.flow-meta.xml", flow3)
@@ -510,8 +503,8 @@ def omissing(var, items):
     return f'IF(LEN({body}) = 0, "nothing. Onboarding complete ✅", {body})'
 
 
-ALSO = ("<p><b>Also needed before publishing</b> (fields on the property): energy rating and certificate no., usage licence, "
-        "mediation contract no., at least 6 photos, price, area, address. Still missing now: {!Get_Property.Missing_for_Portals__c}</p>")
+ALSO = ("<p><b>Also needed before publishing</b> (fields on the property): property type, energy rating, price, area, address and zone. "
+        "Still missing now: {!Get_Property.Missing_for_Portals__c}</p>")
 SALE_ITEMS, RENT_ITEMS = ONBOARD_COMMON + ONBOARD_SALE, ONBOARD_COMMON + ONBOARD_RENT
 o_sale = screen("Sale_Onboarding", "Onboarding: property for sale", 300, 400,
                 display("S_Intro", "<p><b>New property for sale</b></p><p>Tick what you have received or checked. You can save part of the list and come back. "
@@ -555,7 +548,7 @@ flow4 = f"""
     <connector><targetReference>Which_Listing_Type</targetReference></connector>
     <filterLogic>and</filterLogic>
     <filters><field>Id</field><operator>EqualTo</operator><value><elementReference>recordId</elementReference></value></filters>
-    <getFirstRecordOnly>true</getFirstRecordOnly><object>Product2</object><storeOutputAutomatically>true</storeOutputAutomatically></recordLookups>
+    <getFirstRecordOnly>true</getFirstRecordOnly><object>Asset</object><storeOutputAutomatically>true</storeOutputAutomatically></recordLookups>
   <recordUpdates><name>Save_Sale</name><label>Save sale checks</label>{loc(300, 680)}<connector><targetReference>Sale_Done</targetReference></connector><inputReference>Get_Property</inputReference></recordUpdates>
   <recordUpdates><name>Save_Rent</name><label>Save rent checks</label>{loc(700, 680)}<connector><targetReference>Rent_Done</targetReference></connector><inputReference>Get_Property</inputReference></recordUpdates>
   {o_sale}{o_rent}{o_sale_done}{o_rent_done}
@@ -564,7 +557,7 @@ flow4 = f"""
   <variables><name>recordId</name><dataType>String</dataType><isCollection>false</isCollection><isInput>true</isInput><isOutput>false</isOutput></variables>
 </Flow>"""
 write("flows/Property_Onboarding_Checklist.flow-meta.xml", flow4)
-write("quickActions/Product2.Onboarding_Checklist.quickAction-meta.xml",
+write("quickActions/Asset.Onboarding_Checklist.quickAction-meta.xml",
       f"<QuickAction {NS}><flowDefinition>Property_Onboarding_Checklist</flowDefinition><label>Onboarding Checklist</label>"
       f"<optionsCreateFeedItem>false</optionsCreateFeedItem><type>Flow</type></QuickAction>")
 
@@ -607,11 +600,13 @@ def split(lst):
     return [lst[:h], lst[h:]]
 
 
-def patch_layout(fname, sections, action=None):
+def patch_layout(fname, sections, action=None, drop=(), drop_action=None):
     path = os.path.join(ROOT, "layouts", fname)
     xml = open(path, encoding="utf-8").read()
+    if drop_action:
+        xml = re.sub(r"<platformActionListItems><actionName>" + re.escape(drop_action) + r"</actionName>.*?</platformActionListItems>\s*", "", xml, flags=re.S)
     # drop sections we added before (idempotent)
-    for lbl in [s[0] for s in sections]:
+    for lbl in [s[0] for s in sections] + list(drop):
         xml = re.sub(r"<layoutSections>(?:(?!</layoutSections>).)*?<label>" + re.escape(esc(lbl)) + r"</label>.*?</layoutSections>\s*", "", xml, flags=re.S)
     block = "".join(section(l, c) for l, c in sections)
     idx = xml.rfind("<layoutSections>", 0, xml.find("<style>CustomLinks</style>"))
@@ -628,16 +623,11 @@ def patch_layout(fname, sections, action=None):
     open(path, "w", encoding="utf-8").write(xml)
 
 
-patch_layout("Product2-Product Layout.layout-meta.xml", [
-    ("Listing", split(E("Listing_Type__c", "Listing_Status__c", "Property_Type__c", "Typology__c", "Condition__c", "Price__c"))),
-    ("Portal Readiness", [R("Missing_for_Portals__c"), E("Portals__c")]),
-    ("Onboarding", [E("Onboarding_Checks__c")]),
-    ("Details", split(E("Gross_Area__c", "Net_Area__c", "Bathrooms__c", "Floor__c", "Features__c"))),
-    ("Location", split(E("Address__c", "Zone__c"))),
-    ("Energy and Legal", split(E("Energy_Rating__c", "Energy_Certificate_No__c", "Usage_License__c"))),
-    ("Owner, Mediation and Commission", split(E("Owner__c", "Mediation_Contract_No__c", "Mediation_Expiry__c", "Commission_Pct__c"))),
-    ("Marketing", [E("Photos_Count__c", "DisplayUrl", "Description_EN__c")]),
-], action="Product2.Onboarding_Checklist")
+# Product2: drop the old property sections, keep only the type fields
+OLD_PRODUCT_SECTIONS = ["Listing", "Portal Readiness", "Onboarding", "Details", "Location", "Energy and Legal",
+                        "Owner, Mediation and Commission", "Marketing"]
+patch_layout("Product2-Product Layout.layout-meta.xml", [("Property Type", split(E("Property_Type__c", "Typology__c")))],
+             drop=OLD_PRODUCT_SECTIONS, drop_action="Product2.Onboarding_Checklist")
 patch_layout("Opportunity-Opportunity Layout.layout-meta.xml", [
     ("Property and Commission", [E("Deal_Type__c", "Property__c", "Commission_Pct__c", "Commission_Months__c"), R("Commission_Amount__c", "Commission_VAT__c", "Commission_Total__c")]),
     ("Verification", [R("Checklist_Progress__c", "Checklist_Complete__c", "Effort_Rate__c"), E("Tenant_Net_Income__c", "Rental_Checks__c", "Purchase_Checks__c", "Checklist_Notes__c")]),
@@ -645,9 +635,39 @@ patch_layout("Opportunity-Opportunity Layout.layout-meta.xml", [
 patch_layout("Lead-Lead Layout.layout-meta.xml", [
     ("Property Search", split(E("Interest_Type__c", "Budget__c", "Financing__c", "Preferred_Zone__c", "Property_Type__c", "Typology__c", "Property_of_Interest__c"))),
 ])
-patch_layout("Asset-Asset Layout.layout-meta.xml", [
-    ("Portal Publication", split(E("Portal__c", "Portal_Status__c", "Listing_URL__c", "Portal_Listing_Id__c", "Published_On__c", "Views__c", "Leads_Received__c"))),
-    ("Sync Control", split(E("Sync_Status__c", "Last_Sync__c") + R("Sync_Error__c", "Synced_Hash__c"))),
-])
+
+
+# Asset: written whole, the standard layout's sections don't fit a property
+def asset_layout():
+    std = [("Name", "Required"), ("Reference__c", "Edit"), ("Product2Id", "Edit"), ("AccountId", "Edit"),
+           ("Listing_Type__c", "Edit"), ("Status", "Edit"), ("Price", "Edit"), ("ParentId", "Edit")]
+    sections = [
+        ("Property", [[x for i, x in enumerate(std) if i % 2 == 0], [x for i, x in enumerate(std) if i % 2 == 1]]),
+        ("Portal Readiness", [R("Missing_for_Portals__c"), E("Portals__c")]),
+        ("Onboarding", [E("Onboarding_Checks__c")]),
+        ("Details", split(E("Net_Area__c", "Bathrooms__c", "Floor__c", "Energy_Rating__c", "Address__c", "Zone__c"))),
+        ("Key Features", split(E(*[a for a, _ in FEATURES]))),
+        ("Description", [E("Description")]),
+        ("Portal Publication (child assets only)", split(E("Portal__c", "Listing_URL__c", "SerialNumber", "Sync_Status__c") + R("Synced_Hash__c"))),
+        ("System Information", split(R("CreatedById", "LastModifiedById"))),
+    ]
+    body = "".join(section(l, c) for l, c in sections)
+    acts = "".join(f"<platformActionListItems><actionName>{a}</actionName><actionType>{t}</actionType><sortOrder>{i}</sortOrder></platformActionListItems>"
+                   for i, (a, t) in enumerate([("Asset.Onboarding_Checklist", "QuickAction"), ("Edit", "StandardButton"),
+                                               ("Clone", "StandardButton"), ("Delete", "StandardButton")]))
+    rl = "".join(f"<relatedLists>{x}</relatedLists>" for x in [
+        "<fields>ASSET.NAME</fields><fields>Portal__c</fields><fields>ASSET.STATUS</fields><fields>Listing_URL__c</fields><fields>Sync_Status__c</fields>"
+        "<relatedList>ChildAssets</relatedList>",
+        "<fields>OPPORTUNITY.NAME</fields><fields>OPPORTUNITY.STAGE_NAME</fields><fields>OPPORTUNITY.AMOUNT</fields><relatedList>Opportunity.Property__c</relatedList>",
+        "<fields>FULL_NAME</fields><fields>LEAD.STATUS</fields><fields>LEAD.LEAD_SOURCE</fields><relatedList>Lead.Property_of_Interest__c</relatedList>",
+        "<relatedList>RelatedActivityList</relatedList>", "<relatedList>RelatedHistoryList</relatedList>"])
+    write("layouts/Asset-Asset Layout.layout-meta.xml",
+          f"<Layout {NS}>{body}<platformActionList><actionListContext>Record</actionListContext>{acts}</platformActionList>"
+          f"{rl}<showEmailCheckbox>false</showEmailCheckbox><showHighlightsPanel>false</showHighlightsPanel>"
+          f"<showInteractionLogPanel>false</showInteractionLogPanel><showRunAssignmentRulesCheckbox>false</showRunAssignmentRulesCheckbox>"
+          f"<showSubmitAndAttachButton>false</showSubmitAndAttachButton></Layout>")
+
+
+asset_layout()
 
 print(f"{len(ALL_FIELDS)} fields generated")

@@ -88,9 +88,6 @@ section { padding: 40px 0; }
 .aside .btn { width: 100%; justify-content: center; margin-top: 12px; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; list-style: none; }
 .tags li { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 13px; }
-.lang-toggle { display: inline-flex; gap: 4px; margin-bottom: 8px; }
-.lang-toggle button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 4px 10px; cursor: pointer; font: 600 12px Inter, sans-serif; }
-.lang-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 @media (max-width: 880px) { .detail { grid-template-columns: 1fr; } .aside { position: static; } }
 
 /* services */

@@ -32,21 +32,24 @@ If you're used to Enterprise Edition, this feels tight. For a small agency, it t
 
 ### 1. Properties that know if they're ready for the portals
 
-With no custom object available, listings live on the standard **Product** object: typology (T0–T5+), area, energy rating, usage license, mediation contract, owner and agreed commission.
+There's no custom object available, so I used two standard ones:
+
+- **Product** is the generic type: *T1 Apartment*, *T2 House*, *Shop / commercial*. Twelve of them cover the agency.
+- **Asset** is the actual property. Its Account is the owner, its Product the type, and it has the price, area, energy rating, address and ten key-feature checkboxes (pool, garden, parking, elevator, air con, central heating, terrace, furnished, sea or river view, equipped kitchen).
 
 A formula field, *Missing for Portals*, lists what's still needed before an ad can go live:
 
-> Energy rating; Energy certificate no.; At least 6 photos; Usage license;
+> Energy rating; Onboarding checklist: 7 open;
 
-Portuguese ads must show the energy rating, and an agency needs a signed mediation contract before advertising. So a validation rule simply won't let anyone mark a listing as *Published* until that list is empty.
+Portuguese ads must show the energy rating, and an agency needs a signed mediation contract before advertising. So a validation rule simply won't let anyone mark a property as *Published* until that list is empty.
 
 Before any of that, the agency has to take the property on. The **Onboarding Checklist** button opens a short guided list, and it changes with the listing type:
 
-- **Always:** owner ID and NIF (AML), Caderneta Predial, visit and measurements.
+- **Always:** owner ID and NIF (AML), signed mediation contract, Caderneta Predial, energy certificate, usage licence, visit and measurements, at least 6 photos.
 - **For sale:** Certidão Permanente with no liens, Ficha Técnica da Habitação, condominium no-debt declaration, floor plans, every co-owner or heir on board.
 - **For rent:** landlord IBAN, condominium rules, inventory of contents, utility contracts and meter readings, multi-risk insurance.
 
-Open items show up in the same *Missing for Portals* field ("Onboarding checklist: 4 open"), so the same rule blocks publishing.
+Open items show up in the same *Missing for Portals* field ("Onboarding checklist: 7 open"), so the same rule blocks publishing.
 
 [SCREENSHOT: property with Missing for Portals filled in]
 
@@ -56,7 +59,7 @@ Open items show up in the same *Missing for Portals* field ("Onboarding checklis
 
 Each deal is a purchase or a rental, linked to a property.
 
-- **Sale:** commission % from the deal, or the property's agreed %, or 5% by default.
+- **Sale:** commission % from the deal, or 5% by default.
 - **Rental:** months of rent (1 by default).
 - **VAT at 23%** and the total are calculated automatically.
 
@@ -144,7 +147,7 @@ For a 5-agent agency (my estimate, check current prices):
 Starter fits a small agency today. Know the limits:
 
 - **Field budget.** 25 fields per object means saying no to nice-to-haves. Adding the onboarding checklist meant deleting another field first, and a deleted field keeps counting until you erase it in Setup.
-- **No property object.** Using Product works, but an agency with hundreds of listings and photo galleries will outgrow it.
+- **No property object.** Product (type) + Asset (property) works, and the portal ads are child Assets of the property. But property and ads share Asset's 25 fields: the build uses all 25, so condition, gross area and an English description didn't make it. An agency with hundreds of listings and photo galleries will outgrow it.
 - **Integrations live outside.** You'll need someone comfortable with a bit of cloud code, or a no-code tool like Make or n8n.
 - **Portal access is a business problem, not a technical one.**
 - **Pay Now isn't available everywhere.** In Portugal the store can't be used yet, so payments go through Stripe.

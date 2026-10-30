@@ -1,0 +1,13 @@
+ProductCode,Name,Family,IsActive,Property_Type__c,Typology__c
+TYPE-APT-T0,T0 Apartment,Property,true,Apartment,T0
+TYPE-APT-T1,T1 Apartment,Property,true,Apartment,T1
+TYPE-APT-T2,T2 Apartment,Property,true,Apartment,T2
+TYPE-APT-T3,T3 Apartment,Property,true,Apartment,T3
+TYPE-APT-T4,T4 Apartment,Property,true,Apartment,T4
+TYPE-HSE-T2,T2 House,Property,true,House,T2
+TYPE-HSE-T3,T3 House,Property,true,House,T3
+TYPE-HSE-T4,T4 House,Property,true,House,T4
+TYPE-HSE-T5P,T5+ House,Property,true,House,T5+
+TYPE-COM,Shop / commercial,Property,true,Commercial,
+TYPE-LND,Land plot,Property,true,Land,
+TYPE-GAR,Garage,Property,true,Garage,

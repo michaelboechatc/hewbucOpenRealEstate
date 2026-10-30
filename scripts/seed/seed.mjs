@@ -4,7 +4,7 @@
 //   node scripts/seed/seed.mjs --org SSuiteRealEstate
 //
 // Reads series/01-real-estate/data/*.csv. A column named "ref:<Field>" holds a readable key
-// (Account Name or Product Code) that is turned into a lookup to a record loaded earlier.
+// (Account Name, Product Code or property Reference) that is turned into a lookup to a record loaded earlier.
 // Everything is sent with `sf data import tree`, so it runs over the REST API.
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,18 +25,24 @@ const DATA = join(dirname(fileURLToPath(import.meta.url)), "../../series/01-real
 const FILES = [
   { file: "01-accounts.csv", sobject: "Account", key: "Name" },
   { file: "02-contacts.csv", sobject: "Contact" },
-  { file: "03-properties.csv", sobject: "Product2", key: "ProductCode" },
+  { file: "03-property-types.csv", sobject: "Product2", key: "ProductCode" },
   { file: "04-services.csv", sobject: "Product2", key: "ProductCode", prices: true },
-  { file: "05-leads.csv", sobject: "Lead" },
-  { file: "06-deals.csv", sobject: "Opportunity" },
-  { file: "07-portal-publications.csv", sobject: "Asset" },
+  { file: "05-properties.csv", sobject: "Asset", key: "Reference__c" },
+  { file: "06-leads.csv", sobject: "Lead" },
+  { file: "07-deals.csv", sobject: "Opportunity" },
+  { file: "08-portal-publications.csv", sobject: "Asset", key: "Reference__c" },
 ];
 
-const NUMERIC = new Set([
-  "Price__c", "Gross_Area__c", "Net_Area__c", "Bathrooms__c", "Commission_Pct__c", "Photos_Count__c",
-  "Budget__c", "Amount", "Commission_Months__c", "Tenant_Net_Income__c", "Views__c", "Leads_Received__c", "UnitPrice",
-]);
-const BOOLEAN = new Set(["IsActive", "Usage_License__c"]);
+// Lookup field → object its "ref:" key points to
+const REF_TARGET = {
+  AccountId: "Account", Product2Id: "Product2",
+  ParentId: "Asset", Property__c: "Asset", Property_of_Interest__c: "Asset",
+};
+
+const NUMERIC = new Set(["Price", "Net_Area__c", "Bathrooms__c", "Budget__c", "Amount", "Commission_Pct__c",
+  "Commission_Months__c", "Tenant_Net_Income__c", "UnitPrice"]);
+// IsActive plus the property feature checkboxes
+const isBoolean = (col, v) => col === "IsActive" || /^(true|false)$/i.test(v);
 
 function parseCsv(text) {
   const rows = [];
@@ -74,11 +80,11 @@ const existing = {
   Contact: new Set(query("SELECT Email FROM Contact WHERE Email != null").map((r) => r.Email.toLowerCase())),
   Lead: new Set(query("SELECT Email FROM Lead WHERE Email != null").map((r) => r.Email.toLowerCase())),
   Opportunity: new Set(query("SELECT Name FROM Opportunity").map((r) => r.Name)),
-  Asset: new Set(query("SELECT Portal_Listing_Id__c FROM Asset WHERE Portal_Listing_Id__c != null").map((r) => r.Portal_Listing_Id__c)),
+  Asset: new Map(query("SELECT Id, Reference__c FROM Asset WHERE Reference__c != null").map((r) => [r.Reference__c, r.Id])),
 };
 const alreadyThere = (spec, row) => {
   if (spec.key) return existing[spec.sobject].get(row[spec.key]);
-  const id = { Contact: row.Email?.toLowerCase(), Lead: row.Email?.toLowerCase(), Opportunity: row.Name, Asset: row.Portal_Listing_Id__c }[spec.sobject];
+  const id = { Contact: row.Email?.toLowerCase(), Lead: row.Email?.toLowerCase(), Opportunity: row.Name }[spec.sobject];
   return existing[spec.sobject].has(id) ? true : null;
 };
 
@@ -107,12 +113,13 @@ for (const spec of FILES) {
       if (col === "UnitPrice") continue;
       if (col.startsWith("ref:")) {
         const field = col.slice(4);
-        const target = field === "AccountId" || field === "Owner__c" ? "Account" : "Product2";
+        const target = REF_TARGET[field];
+        if (!target) throw new Error(`${spec.file}: unknown lookup column ${col}`);
         const ref = refs[`${target}:${v}`];
         if (!ref) throw new Error(`${spec.file}: no ${target} "${v}" loaded before`);
         rec[field] = ref;
       } else if (NUMERIC.has(col)) rec[col] = Number(v);
-      else if (BOOLEAN.has(col)) rec[col] = v.toLowerCase() === "true";
+      else if (isBoolean(col, v)) rec[col] = v.toLowerCase() === "true";
       else rec[col] = v;
     }
     if (spec.key) refs[`${spec.sobject}:${row[spec.key]}`] = `@${refId}`;

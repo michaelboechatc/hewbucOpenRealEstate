@@ -1,60 +1,70 @@
-// Read properties from Salesforce and shape them for portals.
+// Read properties (top-level Assets) from Salesforce and shape them for portals.
 import { soqlString } from "./salesforce.mjs";
 
 export const PORTALS = ["Idealista", "Imovirtual", "Casa SAPO", "SUPERCASA", "Website"];
 
+// Key-feature checkboxes on the property (Asset) → feature names used by the portals and the website
+export const FEATURES = {
+  Pool__c: "Pool", Garden__c: "Garden", Parking__c: "Parking", Elevator__c: "Elevator",
+  Air_Conditioning__c: "Air conditioning", Central_Heating__c: "Central heating",
+  Terrace_Balcony__c: "Terrace / balcony", Furnished__c: "Furnished",
+  Sea_River_View__c: "Sea / river view", Equipped_Kitchen__c: "Equipped kitchen",
+};
+
+// A property is a top-level Asset; its Product2 is the generic type ("T1 Apartment"), its Account the owner.
+// Portal publications are child Assets (ParentId = the property).
+export const PROPERTY_WHERE = "ParentId = null AND Product2.Family = 'Property'";
 const FIELDS = [
-  "Id", "Name", "ProductCode", "Description", "DisplayUrl", "Listing_Type__c", "Listing_Status__c",
-  "Property_Type__c", "Typology__c", "Condition__c", "Price__c", "Gross_Area__c", "Net_Area__c",
-  "Bathrooms__c", "Floor__c", "Features__c", "Address__c", "Zone__c", "Energy_Rating__c",
-  "Energy_Certificate_No__c", "Description_EN__c", "Portals__c", "Photos_Count__c",
-  "Missing_for_Portals__c", "LastModifiedDate",
+  "Id", "Name", "Reference__c", "Description", "Status", "Listing_Type__c", "Price", "AccountId",
+  "Product2.Name", "Product2.Property_Type__c", "Product2.Typology__c", "Net_Area__c", "Bathrooms__c",
+  "Floor__c", "Address__c", "Zone__c", "Energy_Rating__c", "Portals__c", "Missing_for_Portals__c",
+  "LastModifiedDate", ...Object.keys(FEATURES),
 ].join(", ");
 
 // Properties flagged for a portal and allowed to go live
 export async function readyListings(sf, portal) {
-  let where = "Family = 'Property' AND IsActive = true AND Listing_Status__c IN ('Ready to Publish', 'Published')";
+  let where = `${PROPERTY_WHERE} AND Status IN ('Ready to Publish', 'Published')`;
   if (portal) where += ` AND Portals__c INCLUDES (${soqlString(portal)})`;
-  const rows = await sf.query(`SELECT ${FIELDS} FROM Product2 WHERE ${where} ORDER BY LastModifiedDate DESC LIMIT 500`);
+  const rows = await sf.query(`SELECT ${FIELDS} FROM Asset WHERE ${where} ORDER BY LastModifiedDate DESC LIMIT 500`);
   return rows.map(toListing);
 }
 
+// By property reference (CD-2026-028) or Salesforce Id
 export async function listingById(sf, id) {
-  const field = /^[a-zA-Z0-9]{15,18}$/.test(id) ? "Id" : "ProductCode";
-  const rows = await sf.query(`SELECT ${FIELDS} FROM Product2 WHERE ${field} = ${soqlString(id)} LIMIT 1`);
+  const field = /^02i[a-zA-Z0-9]{12}([a-zA-Z0-9]{3})?$/.test(id) ? "Id" : "Reference__c";
+  const rows = await sf.query(`SELECT ${FIELDS} FROM Asset WHERE ${PROPERTY_WHERE} AND ${field} = ${soqlString(id)} LIMIT 1`);
   return rows[0] ? toListing(rows[0]) : null;
 }
 
-function toListing(p) {
-  const bedrooms = p.Typology__c ? (p.Typology__c === "T5+" ? 5 : Number(p.Typology__c.slice(1))) : null;
+export const bedroomsOf = (typology) => (typology ? (typology === "T5+" ? 5 : Number(typology.slice(1))) : null);
+export const featuresOf = (a) => Object.entries(FEATURES).filter(([f]) => a[f]).map(([, label]) => label);
+
+function toListing(a) {
+  const t = a.Product2 || {};
   return {
-    salesforceId: p.Id,
-    reference: p.ProductCode,
-    title: p.Name,
-    operation: p.Listing_Type__c === "Rent" ? "rent" : "sale",
-    status: p.Listing_Status__c,
-    propertyType: p.Property_Type__c,
-    typology: p.Typology__c,
-    bedrooms,
-    bathrooms: p.Bathrooms__c,
-    condition: p.Condition__c,
-    price: p.Price__c,
+    salesforceId: a.Id,
+    ownerId: a.AccountId,
+    reference: a.Reference__c,
+    title: a.Name,
+    operation: a.Listing_Type__c === "Rent" ? "rent" : "sale",
+    status: a.Status,
+    propertyType: t.Property_Type__c,
+    typology: t.Typology__c,
+    bedrooms: bedroomsOf(t.Typology__c),
+    bathrooms: a.Bathrooms__c,
+    price: a.Price,
     currency: "EUR",
-    grossArea: p.Gross_Area__c,
-    netArea: p.Net_Area__c,
-    floor: p.Floor__c,
-    features: p.Features__c ? p.Features__c.split(";") : [],
-    address: p.Address__c,
-    zone: p.Zone__c,
-    postalCode: (p.Address__c || "").match(/\d{4}-\d{3}/)?.[0] ?? null,
-    energyRating: p.Energy_Rating__c,
-    energyCertificate: p.Energy_Certificate_No__c,
-    description: { pt: p.Description, en: p.Description_EN__c },
-    virtualTour: p.DisplayUrl,
-    portals: p.Portals__c ? p.Portals__c.split(";") : [],
-    photos: p.Photos_Count__c,
-    missing: p.Missing_for_Portals__c || null,
-    updatedAt: p.LastModifiedDate,
+    netArea: a.Net_Area__c,
+    floor: a.Floor__c,
+    features: featuresOf(a),
+    address: a.Address__c,
+    zone: a.Zone__c,
+    postalCode: (a.Address__c || "").match(/\d{4}-\d{3}/)?.[0] ?? null,
+    energyRating: a.Energy_Rating__c,
+    description: { pt: a.Description },
+    portals: a.Portals__c ? a.Portals__c.split(";") : [],
+    missing: a.Missing_for_Portals__c || null,
+    updatedAt: a.LastModifiedDate,
   };
 }
 
@@ -73,17 +83,13 @@ export function toXmlFeed(listings, agency) {
     <price currency="EUR">${x(l.price)}</price>
     <bedrooms>${x(l.bedrooms)}</bedrooms>
     <bathrooms>${x(l.bathrooms)}</bathrooms>
-    <area unit="m2" kind="gross">${x(l.grossArea)}</area>
     <area unit="m2" kind="net">${x(l.netArea)}</area>
     <floor>${x(l.floor)}</floor>
     <location><address>${x(l.address)}</address><zone>${x(l.zone)}</zone><postal_code>${x(l.postalCode)}</postal_code><country>PT</country></location>
     <energy_rating>${x(l.energyRating)}</energy_rating>
-    <energy_certificate>${x(l.energyCertificate)}</energy_certificate>
     <features>${l.features.map((f) => `<feature>${x(f)}</feature>`).join("")}</features>
     <title lang="pt">${x(l.title)}</title>
     <description lang="pt">${x(l.description.pt)}</description>
-    <description lang="en">${x(l.description.en)}</description>
-    <virtual_tour>${x(l.virtualTour)}</virtual_tour>
   </property>`
     )
     .join("\n");

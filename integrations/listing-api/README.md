@@ -3,7 +3,7 @@
 Small AWS Lambda between Salesforce Starter and the property portals. Starter can't run custom code, but its REST API works, so the integration lives here.
 
 ```
-Salesforce (Product2 = properties, Asset = portal publications, Lead)
+Salesforce (Asset = properties, child Assets = portal publications, Product2 = property types, Lead)
       ▲  REST API, JWT login (External Client App "Casa Douro Listing API")
       │
 AWS Lambda  casa-douro-listing-api   (eu-central-1, Function URL)

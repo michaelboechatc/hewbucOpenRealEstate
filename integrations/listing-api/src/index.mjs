@@ -243,32 +243,20 @@ export async function handler(event) {
 async function handleWebhook(sf, portal, e) {
   const ext = e.portalListingId || (e.listingRef ? portalListingId(portal, e.listingRef) : null);
   if (e.type === "status" && ext) {
-    await sf.upsert("Asset", "Portal_Listing_Id__c", ext, {
-      ...(e.status ? { Portal_Status__c: e.status } : {}),
+    await sf.upsert("Asset", "Reference__c", ext, {
+      ...(e.status ? { Status: e.status } : {}),
       ...(e.url ? { Listing_URL__c: e.url } : {}),
-      ...(e.views != null ? { Views__c: e.views } : {}),
-      ...(e.status === "Published" ? { Published_On__c: new Date().toISOString().slice(0, 10) } : {}),
-      Last_Sync__c: new Date().toISOString(),
     });
     return { updated: ext };
   }
-  if (e.type === "lead") {
-    const lead = await createLead(sf, { ...e, source: portal });
-    if (ext) {
-      const a = (await sf.query(`SELECT Id, Leads_Received__c FROM Asset WHERE Portal_Listing_Id__c = ${soqlString(ext)} LIMIT 1`))[0];
-      if (a) await sf.update("Asset", a.Id, { Leads_Received__c: (a.Leads_Received__c || 0) + 1 });
-    }
-    return lead;
-  }
+  if (e.type === "lead") return createLead(sf, { ...e, source: portal });
   return { ignored: true };
 }
 
-// OLX advert notification → Portal Publication (Asset). The OLX uuid is kept as "remoteId:<uuid>" in Asset.Description.
+// OLX advert notification → portal publication (child Asset). The OLX uuid is its Serial Number.
 async function applyOlxEvent(sf, e) {
   if (!e?.object_id) return { ignored: "no object_id" };
-  // Description is a long text field (not filterable), so match in code; one agency has few Imovirtual ads
-  const rows = await sf.query("SELECT Id, Description FROM Asset WHERE Portal__c = 'Imovirtual'");
-  const a = rows.find((r) => (r.Description || "").includes(`remoteId:${e.object_id}`));
+  const a = (await sf.query(`SELECT Id FROM Asset WHERE Portal__c = 'Imovirtual' AND SerialNumber = ${soqlString(e.object_id)} LIMIT 1`))[0];
   if (!a) return { ignored: "no matching Imovirtual publication" };
   await sf.update("Asset", a.Id, olxEventToAsset(e));
   return { updated: a.Id };
@@ -278,7 +266,7 @@ async function createLead(sf, l) {
   if (!l.lastName || !(l.email || l.phone)) return { error: "lastName and email or phone are required" };
   let propertyId = null;
   if (l.listingRef) {
-    propertyId = (await sf.query(`SELECT Id FROM Product2 WHERE ProductCode = ${soqlString(l.listingRef)} LIMIT 1`))[0]?.Id ?? null;
+    propertyId = (await sf.query(`SELECT Id FROM Asset WHERE ParentId = null AND Reference__c = ${soqlString(l.listingRef)} LIMIT 1`))[0]?.Id ?? null;
   }
   const res = await sf.create("Lead", {
     FirstName: l.firstName,

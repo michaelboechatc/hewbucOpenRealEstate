@@ -19,8 +19,8 @@
   <recordUpdates><name>Update_Property</name><label>Update property</label><locationX>50</locationX><locationY>420</locationY>
     <filterLogic>and</filterLogic>
     <filters><field>Id</field><operator>EqualTo</operator><value><elementReference>$Record.Property__c</elementReference></value></filters>
-    <inputAssignments><field>Listing_Status__c</field><value><elementReference>New_Property_Status</elementReference></value></inputAssignments>
-    <object>Product2</object></recordUpdates>
+    <inputAssignments><field>Status</field><value><elementReference>New_Property_Status</elementReference></value></inputAssignments>
+    <object>Asset</object></recordUpdates>
   <start><locationX>50</locationX><locationY>0</locationY><connector><targetReference>Status_Changed</targetReference></connector>
     <filterLogic>and</filterLogic>
     <filters><field>StageName</field><operator>IsChanged</operator><value><booleanValue>true</booleanValue></value></filters>

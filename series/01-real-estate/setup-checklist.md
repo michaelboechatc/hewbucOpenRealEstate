@@ -17,9 +17,10 @@ This list is for the article: run the build, check each result and capture the s
 
 | # | Screen | What to show |
 |---|---|---|
-| 01 | Property (Products) | *Missing for Portals* filled in on a property that isn't ready (e.g. `CD-2026-031`: energy rating, certificate, photos, usage license) |
-| 01b | Onboarding Checklist | The screen flow on `CD-2026-031` (sale: 4 of 8 items open) |
-| 02 | Property, ready | Same section empty, Listing Status *Published*, related Portal Publications with URL / status |
+| 01 | Property (Assets) | *Missing for Portals* filled in on a property that isn't ready (e.g. `CD-2026-031`: energy rating, onboarding 7 open) and the Key Features checkboxes |
+| 01b | Onboarding Checklist | The screen flow on `CD-2026-031` (sale: 7 of 12 items open) |
+| 02 | Property, ready | Same section empty, Status *Published*, Child Assets related list = portal publications with URL / status |
+| 02b | Property types | Products list: T1 Apartment, T2 House… (Family *Property*) |
 | 03 | Deal with Path | Stage path + guidance panel, Deal Type, commission + VAT fields |
 | 04 | Verification Checklist | The screen flow open on a rental deal (tenant checks) |
 | 05 | Validation in action | Trying to move a deal to *Contract Signed* with the checklist incomplete (error message) |
@@ -57,7 +58,9 @@ Anything surprising (limits, workarounds, nice touches) is good material for "Wh
 - Pay Now store: "Commerce Stores are currently not available in your country or region" (Portugal org)
 - Lead.MobilePhone has no field access in Starter: use Phone
 - Connected Apps blocked; External Client Apps work
-- Asset.Description is a long text field, so it can't be used in a query filter
+- Asset.Description is a long text field, so it can't be used in a query filter: the portal's advert id goes in Serial Number instead
+- Properties moved from Product to Asset (Product = generic type). Property and its portal ads share Asset's 25 custom fields: all 25 used
+- Flows can't be deleted through a metadata deploy ("insufficient access rights on cross-reference id"): delete them in Setup → Flows
 - Flows deploy **inactive** in production orgs (trials included), even with `<status>Active</status>`: activate them after each deploy (`scripts/setup/activate-flows.mjs`)
 - Deleted custom fields still count against the 25-field limit until erased (Object Manager → Fields & Relationships → Deleted Fields → Erase)
 - OLX sends the Imovirtual login back to the website address, not the registered callback: a CloudFront Function on the site redirects `/oauth/*` to the API

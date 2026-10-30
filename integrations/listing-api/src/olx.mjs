@@ -138,7 +138,7 @@ export function olxSignatureValid(secret, e, signature) {
   return want.length === got.length && timingSafeEqual(Buffer.from(want), Buffer.from(got));
 }
 
-// OLX advert code → Portal Status picklist
+// OLX advert code → publication Status
 const CODE_TO_STATUS = {
   active: "Published",
   new: "Draft",
@@ -150,22 +150,21 @@ const CODE_TO_STATUS = {
   removed_by_user: "Removed",
 };
 
-// Turns an OLX notification into the fields to write on the Portal Publication (Asset)
+// Turns an OLX notification into the fields to write on the portal publication (child Asset).
+// Description holds the last error.
 export function olxEventToAsset(e) {
   const d = e.data?.data && !e.data.code ? e.data.data : e.data || {};
-  const now = new Date().toISOString();
   if (/_error$/.test(e.event_type || "")) {
     const why = [d.title, d.detail, ...(d.validation || []).map((v) => `${v.field}: ${v.detail}`)].filter(Boolean).join(" · ");
-    return { Sync_Status__c: "Error", Sync_Error__c: `${e.event_type}: ${why}`.slice(0, 255), Last_Sync__c: now };
+    return { Sync_Status__c: "Error", Description: `${e.event_type}: ${why}`.slice(0, 2000) };
   }
-  const fields = { Last_Sync__c: now };
-  if (e.event_type === "advert_deleted_success") fields.Portal_Status__c = "Removed";
-  else if (e.event_type === "advert_deactivated_success") fields.Portal_Status__c = "Paused";
-  else if (e.event_type === "advert_activated_success") fields.Portal_Status__c = "Published";
-  else if (d.code && CODE_TO_STATUS[d.code]) fields.Portal_Status__c = CODE_TO_STATUS[d.code];
+  const fields = {};
+  if (e.event_type === "advert_deleted_success") fields.Status = "Removed";
+  else if (e.event_type === "advert_deactivated_success") fields.Status = "Paused";
+  else if (e.event_type === "advert_activated_success") fields.Status = "Published";
+  else if (d.code && CODE_TO_STATUS[d.code]) fields.Status = CODE_TO_STATUS[d.code];
   if (d.url) fields.Listing_URL__c = d.url;
-  if (fields.Portal_Status__c === "Published" && d.activated_at !== undefined) fields.Published_On__c = now.slice(0, 10);
-  if (d.moderation?.reason) fields.Sync_Error__c = `Moderation: ${d.moderation.reason} ${d.moderation.description || ""}`.trim().slice(0, 255);
-  else if (fields.Portal_Status__c) fields.Sync_Error__c = null;
+  if (d.moderation?.reason) fields.Description = `Moderation: ${d.moderation.reason} ${d.moderation.description || ""}`.trim().slice(0, 2000);
+  else if (fields.Status) fields.Description = null;
   return fields;
 }

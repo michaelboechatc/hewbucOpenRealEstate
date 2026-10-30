@@ -8,13 +8,13 @@ The demo agency is fictional: *Casa Douro Imóveis*, Porto. All people, emails a
 
 | Area | What you get |
 |---|---|
-| **Properties** | Listings stored on the standard Product object: typology (T0–T5+), area, energy rating, usage license, mediation contract, owner, agreed commission, which portals to publish on |
+| **Properties** | Standard Asset object (Account = owner, Product = generic type like "T2 Apartment"): price, area, energy rating, address, 10 key-feature checkboxes, onboarding checklist, which portals to publish on |
 | **Portal readiness** | A formula lists what's missing before an ad can go live (energy certificate, price, area, 6+ photos, mediation contract…). A validation rule blocks publishing until it's empty |
 | **Deals** | Purchase and rental deals linked to a property. Commission, 23% VAT and the tenant effort rate are calculated |
 | **Verification checklist** | Screen flow with Portuguese checks: tenant (NIF, payslips, IRS, guarantor, deposit, lease registered at Finanças…) and buyer/property (AML/KYC, Caderneta Predial, Certidão Permanente, Licença de Utilização, IMT, CPCV…). Deals can't be signed until it's 100% |
 | **Guided stages** | Path with guidance per stage: New Enquiry → Viewing → Offer / Application → Verification → Negotiation → Contract Signed → Closed |
 | **Automation** | Signing a deal reserves the property, closing it marks it Sold / Rented, editing a property re-queues its portal ads |
-| **Portal publications** | One record per property per portal (Idealista, Imovirtual, Casa SAPO, SUPERCASA, Website) with URL, portal ID, views, leads and sync flags |
+| **Portal publications** | Child Assets of the property, one per portal (Idealista, Imovirtual, Casa SAPO, SUPERCASA, Website), with status, URL, portal advert ID and sync flags |
 | **Listing API** (`integrations/listing-api`) | AWS Lambda: portal sync every 15 min, XML feeds, lead intake, portal webhooks, and a **"Meet me"** button that books a call in Salesforce |
 | **Agency website** (`site/`) | Branded static site on CloudFront + S3 (PT-PT): listings with filters, property pages with Meet me, services with **Pagar agora** buttons (Stripe or Pay Now payment links). Public fields only |
 | **Brand kit** (`brand/`) | Logo, mark, colours, type and tone of voice for the demo agency |
@@ -29,7 +29,7 @@ See [docs/architecture.md](docs/architecture.md) and the [cost estimate](docs/co
 These were checked in a real Starter trial (October 2026). Your org may differ.
 
 - **API access works.** REST and Metadata API are available (15,000 calls/day), so you can deploy from VS Code.
-- **25 custom fields per object** and only one custom object (used by Knowledge). Properties use Product, portal ads use Asset.
+- **25 custom fields per object** and only one custom object (used by Knowledge). Property types use Product; properties and their portal ads share Asset (all 25 fields used).
 - **No Connected Apps**, but External Client Apps work. The Lambda logs in through one.
 - **No custom code (Apex)** in practice. Integrations run outside Salesforce.
 - **Commerce = "Pay Now" store** (payment links), not a browsable catalogue, and not available in every country. A Portugal org showed "Commerce Stores are currently not available in your country or region", so the demo uses Stripe Payment Links.

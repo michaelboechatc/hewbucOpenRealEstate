@@ -11,30 +11,28 @@
 //
 // {ref} is the property reference (CD-2026-028) or the OLX advert uuid. OLX processes each request
 // asynchronously; the outcome (status, ad URL, errors) arrives on POST /webhooks/olx and is written
-// to the property's Imovirtual Portal Publication (Asset).
-import { soqlString } from "./salesforce.mjs";
+// to the property's Imovirtual publication (child Asset; the OLX uuid is its Serial Number).
 import { listingById } from "./listings.mjs";
 import { imovirtualPayload, portalListingId, olxTestMode, OLX_TEST_MAX_ACTIVE } from "./portals.mjs";
 import { olxAdverts, olxConnected } from "./olx.mjs";
-import { contentHash, remoteIdFrom } from "./sync.mjs";
+import { contentHash, remoteIdFrom, newPublication, PUBLICATION_FIELDS } from "./sync.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const ASSET_FIELDS = "Id, Name, Product2Id, Product2.ProductCode, Portal_Status__c, Listing_URL__c, Sync_Status__c, Sync_Error__c, Last_Sync__c, Description";
 
 const publication = (a) =>
   a && {
     id: a.Id,
-    ref: a.Product2?.ProductCode,
+    ref: a.Parent?.Reference__c,
     uuid: remoteIdFrom(a),
-    status: a.Portal_Status__c,
+    status: a.Status,
     url: a.Listing_URL__c,
     syncStatus: a.Sync_Status__c,
-    lastError: a.Sync_Error__c,
-    lastSync: a.Last_Sync__c,
+    lastError: a.Description,
+    lastSync: a.LastModifiedDate,
   };
 
 async function imovirtualAssets(sf) {
-  return sf.query(`SELECT ${ASSET_FIELDS} FROM Asset WHERE Portal__c = 'Imovirtual'`);
+  return sf.query(`SELECT ${PUBLICATION_FIELDS} FROM Asset WHERE ParentId != null AND Portal__c = 'Imovirtual'`);
 }
 
 // Find the property's Imovirtual publication by CD-ref or OLX uuid
@@ -42,9 +40,9 @@ async function resolve(sf, ref) {
   const assets = await imovirtualAssets(sf);
   if (UUID.test(ref)) {
     const a = assets.find((x) => remoteIdFrom(x) === ref);
-    return { asset: a || null, ref: a?.Product2?.ProductCode || null, uuid: ref };
+    return { asset: a || null, ref: a?.Parent?.Reference__c || null, uuid: ref };
   }
-  const a = assets.find((x) => x.Product2?.ProductCode === ref) || null;
+  const a = assets.find((x) => x.Parent?.Reference__c === ref) || null;
   return { asset: a, ref, uuid: a ? remoteIdFrom(a) : null };
 }
 
@@ -76,7 +74,6 @@ export async function olxAdmin(sf, cfg, method, path, qs = {}) {
   }
 
   const { asset, uuid, ref: propertyRef } = await resolve(sf, ref);
-  const now = new Date().toISOString();
 
   if (method === "GET" && !action) {
     if (!uuid) return err(404, "No Imovirtual advert for this property yet", { publication: publication(asset) });
@@ -89,13 +86,13 @@ export async function olxAdmin(sf, cfg, method, path, qs = {}) {
     if (!l) return err(404, "Property not found");
     if (l.missing) return err(422, "Property not ready for portals", { missing: l.missing });
     const payload = imovirtualPayload(l, cfg.agency, olxTestMode(c), cfg.siteUrl);
-    const live = asset && uuid && asset.Portal_Status__c !== "Removed";
+    const live = asset && uuid && asset.Status !== "Removed";
 
     let request, response;
     if (action === "publish") {
       if (live) return err(409, `Already on Imovirtual (${uuid}): use update`, { publication: publication(asset) });
       if (olxTestMode(c)) {
-        const active = (await imovirtualAssets(sf)).filter((a) => remoteIdFrom(a) && a.Portal_Status__c !== "Removed").length;
+        const active = (await imovirtualAssets(sf)).filter((a) => remoteIdFrom(a) && a.Status !== "Removed").length;
         if (active >= OLX_TEST_MAX_ACTIVE) return err(429, `OLX test account limit: ${OLX_TEST_MAX_ACTIVE} adverts. Delete one first.`);
       }
       request = { method: "POST", path: "/advert/v1", body: payload };
@@ -107,15 +104,13 @@ export async function olxAdmin(sf, cfg, method, path, qs = {}) {
     }
 
     const newUuid = response?.data?.uuid || uuid;
-    const owner = asset ? null : (await sf.query(`SELECT Owner__c FROM Product2 WHERE Id = ${soqlString(l.salesforceId)}`))[0]?.Owner__c;
-    await sf.upsert("Asset", "Portal_Listing_Id__c", portalListingId("Imovirtual", l.reference), {
-      ...(asset ? {} : { Name: `Imovirtual · ${l.reference}`, Product2Id: l.salesforceId, AccountId: owner, Portal__c: "Imovirtual" }),
-      Description: `remoteId:${newUuid}`,
-      ...(action === "publish" ? { Portal_Status__c: "Draft", Listing_URL__c: null } : {}),
+    await sf.upsert("Asset", "Reference__c", portalListingId("Imovirtual", l.reference), {
+      ...(asset ? {} : newPublication("Imovirtual", l)),
+      SerialNumber: newUuid,
+      ...(action === "publish" ? { Status: "Draft", Listing_URL__c: null } : {}),
       Sync_Status__c: "Synced",
       Synced_Hash__c: contentHash(l),
-      Sync_Error__c: null,
-      Last_Sync__c: now,
+      Description: null,
     });
     return { status: 202, body: { request, response, note: "Accepted by OLX. Status and ad URL arrive by webhook." } };
   }
@@ -125,7 +120,7 @@ export async function olxAdmin(sf, cfg, method, path, qs = {}) {
     const op = method === "DELETE" ? "remove" : action;
     const request = { method: method === "DELETE" ? "DELETE" : "POST", path: `/advert/v1/${uuid}${op === "remove" ? "" : `/${op}`}` };
     const response = await olxAdverts[op](cfg, uuid);
-    if (asset) await sf.update("Asset", asset.Id, { Last_Sync__c: now, Sync_Error__c: null });
+    if (asset) await sf.update("Asset", asset.Id, { Description: null });
     return { status: 202, body: { request, response, note: "Accepted by OLX. The result arrives by webhook." } };
   }
 

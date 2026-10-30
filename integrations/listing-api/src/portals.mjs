@@ -85,7 +85,7 @@ export function imovirtualPayload(l, agency, test, siteUrl) {
     images: olxTestImages(siteUrl),
     attributes: [
       ...(rooms != null && ["apartments", "houses"].includes(kind) ? attr("number-of-rooms", rooms > 10 ? concept("more") : concept(rooms)) : []),
-      ...attr("net-area-m2", l.netArea ?? l.grossArea),
+      ...attr("net-area-m2", l.netArea),
       ...(kind !== "lots" && l.energyRating ? attr("energy-certificate", concept(OLX_ENERGY[l.energyRating] || "exempt")) : []),
       ...(l.operation !== "rent" && kind !== "lots" ? attr("market", concept("secondary")) : []),
       ...(bathrooms && ["apartments", "houses"].includes(kind) ? attr("number-of-bathrooms", concept(bathrooms)) : []),

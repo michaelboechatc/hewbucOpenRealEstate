@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Net_Area__c</fullName><label>Area (m²)</label><inlineHelpText>Net (useful) area. Portals show this one.</inlineHelpText><type>Number</type><precision>7</precision><scale>0</scale></CustomField>

@@ -68,7 +68,7 @@ Then, in **Setup → External Client App Manager → Casa Douro Listing API**:
    - Save
 2. **Settings → OAuth Settings → Consumer Key and Secret**: verify with the emailed code and copy the **Consumer Key** (starts with `3MVG`). You'll need it in step 2. You don't need the secret.
 
-**Check:** open a property (App Launcher → Products). *Missing for Portals* should list what's missing. Click **Onboarding Checklist** on a property, and **Verification Checklist** on a deal.
+**Check:** open a property (App Launcher → Assets). *Missing for Portals* should list what's missing. Click **Onboarding Checklist** on a property, and **Verification Checklist** on a deal.
 
 <details><summary>If the deploy fails</summary>
 
@@ -114,7 +114,7 @@ curl -s "$API/health"                       # {"ok":true}
 curl -s "$API/public/listings" | head -c 300 # JSON from Salesforce (not an error)
 ```
 
-`invalid_client_id` means the Consumer Key isn't saved, or isn't active yet (a new key can take 2–10 minutes). `user hasn't approved this consumer` means the Policies step in 1 wasn't done.
+`invalid_client_id` means the Consumer Key isn't saved, or isn't active yet (a new key can take 2–10 minutes). `user hasn't approved this consumer` or `user is not admin approved to access this app` means the Policies step in 1 wasn't done. Redeploying `force-app` resets those Policies, so repeat that step after every full deploy.
 
 ---
 
@@ -205,9 +205,9 @@ Imovirtual publishing goes through the **OLX Group Real Estate Partner API**. Yo
      -d '{"property":"CD-2026-028","portal":"Imovirtual"}'
    ```
 
-   OLX processes ads asynchronously. The ad's status and public URL arrive on the Portal Publication record a little later, through the webhook. Deactivate test ads when you're done.
+   OLX processes ads asynchronously. The ad's status and public URL arrive on the portal publication (a child Asset of the property) a little later, through the webhook. Deactivate test ads when you're done.
 
-Category and attribute codes (`urn:concept:…`) follow OLX's published examples. If OLX rejects a field, the error shows on the Portal Publication (*Sync Error*). Adjust `imovirtualPayload` in `integrations/listing-api/src/portals.mjs`.
+Category and attribute codes (`urn:concept:…`) follow OLX's published examples. If OLX rejects a field, the error shows on the portal publication (its *Description*). Adjust `imovirtualPayload` in `integrations/listing-api/src/portals.mjs`.
 
 **Idealista, Casa SAPO, SUPERCASA** have no open publishing API. Give them your XML feed URL (`<API URL>/feed/idealista.xml?token=<feed token>`) as part of their partner or feed agreement.
 

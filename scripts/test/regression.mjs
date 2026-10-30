@@ -86,8 +86,8 @@ await test("Org is reachable", () => {
   return r.instanceUrl;
 });
 
-await test("Custom fields deployed (Product2 25, Asset 11, Opportunity 14, Lead 7)", () => {
-  const want = { Product2: 25, Asset: 11, Opportunity: 14, Lead: 7 };
+await test("Custom fields deployed (Asset 25, Product2 2, Opportunity 14, Lead 7)", () => {
+  const want = { Asset: 25, Product2: 2, Opportunity: 14, Lead: 7 };
   const got = {};
   for (const o of Object.keys(want)) got[o] = sfJson(["sobject", "describe", "-s", o]).result.fields.filter((f) => f.custom).length;
   for (const [o, n] of Object.entries(want)) assert(got[o] >= n, `${o}: ${got[o]} custom fields, expected ${n}`);
@@ -109,13 +109,14 @@ await test("Validation rules active", () => {
 await test("Demo data loaded", () => {
   const c = (q) => soql(q)[0]?.expr0 ?? 0;
   const counts = {
-    properties: c("SELECT COUNT(Id) FROM Product2 WHERE Family = 'Property'"),
+    propertyTypes: c("SELECT COUNT(Id) FROM Product2 WHERE Family = 'Property'"),
     services: c("SELECT COUNT(Id) FROM Product2 WHERE Family = 'Agency Service'"),
+    properties: c("SELECT COUNT(Id) FROM Asset WHERE ParentId = null AND Product2.Family = 'Property'"),
     deals: c("SELECT COUNT(Id) FROM Opportunity"),
     leads: c("SELECT COUNT(Id) FROM Lead"),
-    publications: c("SELECT COUNT(Id) FROM Asset WHERE Portal__c != null"),
+    publications: c("SELECT COUNT(Id) FROM Asset WHERE ParentId != null AND Portal__c != null"),
   };
-  const min = { properties: 9, services: 6, deals: 8, leads: 20, publications: 7 };
+  const min = { propertyTypes: 12, services: 6, properties: 9, deals: 8, leads: 20, publications: 7 };
   for (const [k, n] of Object.entries(min)) assert(counts[k] >= n, `${k}: ${counts[k]} < ${n}`);
   return JSON.stringify(counts);
 });
@@ -132,36 +133,36 @@ await test("Commission + 23% VAT calculated", () => {
 });
 
 await test("Missing for Portals: drafts list gaps, published ones are complete", () => {
-  const rows = soql("SELECT ProductCode, Listing_Status__c, Missing_for_Portals__c FROM Product2 WHERE Family = 'Property'");
-  const published = rows.filter((r) => r.Listing_Status__c === "Published");
+  const rows = soql("SELECT Reference__c, Status, Missing_for_Portals__c FROM Asset WHERE ParentId = null AND Product2.Family = 'Property'");
+  const published = rows.filter((r) => r.Status === "Published");
   assert(published.length > 0, "no published property");
-  for (const r of published) assert(!r.Missing_for_Portals__c, `${r.ProductCode} is Published but missing: ${r.Missing_for_Portals__c}`);
+  for (const r of published) assert(!r.Missing_for_Portals__c, `${r.Reference__c} is Published but missing: ${r.Missing_for_Portals__c}`);
   const gaps = rows.filter((r) => r.Missing_for_Portals__c);
   assert(gaps.length > 0, "expected at least one draft with gaps");
   return `${published.length} published, ${gaps.length} with gaps`;
 });
 
 await test("Onboarding: live properties done, drafts show open items", () => {
-  const rows = soql("SELECT ProductCode, Listing_Status__c, Missing_for_Portals__c FROM Product2 WHERE Family = 'Property' AND IsActive = true");
-  const live = rows.filter((r) => ["Ready to Publish", "Published", "Reserved"].includes(r.Listing_Status__c));
-  const notDone = live.filter((r) => /Onboarding checklist/.test(r.Missing_for_Portals__c || "")).map((r) => r.ProductCode);
+  const rows = soql("SELECT Reference__c, Status, Missing_for_Portals__c FROM Asset WHERE ParentId = null AND Product2.Family = 'Property'");
+  const live = rows.filter((r) => ["Ready to Publish", "Published", "Reserved"].includes(r.Status));
+  const notDone = live.filter((r) => /Onboarding checklist/.test(r.Missing_for_Portals__c || "")).map((r) => r.Reference__c);
   assert(!notDone.length, `live but onboarding not done: ${notDone.join(", ")}`);
   const open = rows.filter((r) => /Onboarding checklist/.test(r.Missing_for_Portals__c || ""));
   assert(open.length > 0, "expected a draft with open onboarding items");
-  return open.map((r) => `${r.ProductCode}: ${r.Missing_for_Portals__c.match(/Onboarding checklist: \d+ open/)[0]}`).join(", ");
+  return open.map((r) => `${r.Reference__c}: ${r.Missing_for_Portals__c.match(/Onboarding checklist: \d+ open/)[0]}`).join(", ");
 });
 
 await test("Rule: incomplete property can't be published", () => {
-  const p = soql("SELECT Id, ProductCode, Listing_Status__c FROM Product2 WHERE Family = 'Property' AND Missing_for_Portals__c != null LIMIT 1")[0];
+  const p = soql("SELECT Id, Reference__c, Status FROM Asset WHERE ParentId = null AND Product2.Family = 'Property' AND Missing_for_Portals__c != null LIMIT 1")[0];
   assert(p, "no incomplete property to test with");
-  const r = sfJson(["data", "update", "record", "-s", "Product2", "-i", p.Id, "-v", "Listing_Status__c=Published"], { allowFail: true });
+  const r = sfJson(["data", "update", "record", "-s", "Asset", "-i", p.Id, "-v", "Status=Published"], { allowFail: true });
   if (r.status === 0) {
-    sfJson(["data", "update", "record", "-s", "Product2", "-i", p.Id, "-v", `Listing_Status__c='${p.Listing_Status__c}'`]); // put it back
-    throw new Error(`update was accepted for ${p.ProductCode} (reverted)`);
+    sfJson(["data", "update", "record", "-s", "Asset", "-i", p.Id, "-v", `Status='${p.Status}'`]); // put it back
+    throw new Error(`update was accepted for ${p.Reference__c} (reverted)`);
   }
-  const after = soql(`SELECT Listing_Status__c FROM Product2 WHERE Id = '${p.Id}'`)[0];
-  assert(after.Listing_Status__c === p.Listing_Status__c, "status changed");
-  return `${p.ProductCode} refused`;
+  const after = soql(`SELECT Status FROM Asset WHERE Id = '${p.Id}'`)[0];
+  assert(after.Status === p.Status, "status changed");
+  return `${p.Reference__c} refused`;
 });
 
 await test("Rule: deal can't be signed with checklist incomplete", () => {
@@ -186,7 +187,7 @@ await test("Services have a payment link", () => {
 
 // ---------- API ----------
 group("Listing API");
-const PRIVATE = ["Owner", "owner", "address", "Address__c", "commission", "Commission_Pct__c", "mediation", "Mediation_Contract_No__c", "salesforceId", "Id"];
+const PRIVATE = ["Owner", "owner", "ownerId", "AccountId", "address", "Address__c", "commission", "salesforceId", "Id"];
 
 await test("GET /health", async () => {
   const r = await http(`${API}/health`);
@@ -303,14 +304,14 @@ if (!READ_ONLY) {
     try {
       const account = create("Account", `Name='${tag} owner'`);
       made.push(["Account", account]);
-      // IsActive=false keeps it out of the website, feeds and portal sync
-      const property = create("Product2", `Name='${tag} property' Family=Property Listing_Status__c=Draft IsActive=false`);
-      made.push(["Product2", property]);
-      const asset = create("Asset", `Name='${tag} ad' AccountId=${account} Product2Id=${property} Portal__c=Website Sync_Status__c=Synced`);
+      // Status Draft and no portals ticked keep it out of the website, feeds and portal sync
+      const property = create("Asset", `Name='${tag} property' AccountId=${account} Status=Draft`);
+      made.push(["Asset", property]);
+      const asset = create("Asset", `Name='${tag} ad' AccountId=${account} ParentId=${property} Portal__c=Website Status=Draft Sync_Status__c=Synced`);
       made.push(["Asset", asset]);
 
       // Flow 1: Property_Change_Marks_Publications_Pending
-      update("Product2", property, `Description='edited by regression test'`);
+      update("Asset", property, `Description='edited by regression test'`);
       const sync = soql(`SELECT Sync_Status__c FROM Asset WHERE Id = '${asset}'`)[0].Sync_Status__c;
       assert(sync === "Pending", `after a property edit the ad is "${sync}", expected Pending`);
 
@@ -321,7 +322,7 @@ if (!READ_ONLY) {
       const deal = create("Opportunity", `Name='${tag} deal' AccountId=${account} Property__c=${property} StageName='New Enquiry' ` +
         `CloseDate=${new Date().toISOString().slice(0, 10)} Deal_Type__c=Rental Rental_Checks__c='${checks}'`);
       made.push(["Opportunity", deal]);
-      const status = () => soql(`SELECT Listing_Status__c FROM Product2 WHERE Id = '${property}'`)[0].Listing_Status__c;
+      const status = () => soql(`SELECT Status FROM Asset WHERE Id = '${property}'`)[0].Status;
       update("Opportunity", deal, "StageName='Contract Signed'");
       assert(status() === "Reserved", `Contract Signed → property "${status()}", expected Reserved`);
       update("Opportunity", deal, "StageName='Closed Won'");
@@ -334,22 +335,24 @@ if (!READ_ONLY) {
   });
 
   await test("Onboarding counts sale and rent items separately", () => {
-    let property;
+    let account, property;
     try {
-      // IsActive=false keeps it out of the website, feeds and portal sync
-      property = create("Product2", `Name='${tag} onboarding' Family=Property Listing_Type__c=Sale IsActive=false`);
-      const open = () => (soql(`SELECT Missing_for_Portals__c FROM Product2 WHERE Id = '${property}'`)[0].Missing_for_Portals__c || "").match(/Onboarding checklist: (\d+) open/)?.[1] ?? "0";
-      assert(open() === "8", `new sale property: ${open()} open, expected 8 (3 common + 5 sale)`);
-      update("Product2", property, "Onboarding_Checks__c='Owner ID and NIF checked;Caderneta Predial received;Landlord IBAN'");
-      assert(open() === "6", `sale with 2 common + 1 rent item: ${open()} open, expected 6 (rent items don't count)`);
-      update("Product2", property, "Listing_Type__c=Rent");
-      assert(open() === "5", `same items as rent: ${open()} open, expected 5`);
-      update("Product2", property, "Onboarding_Checks__c='Owner ID and NIF checked;Caderneta Predial received;Property visited and measured;" +
+      account = create("Account", `Name='${tag} onboarding owner'`);
+      property = create("Asset", `Name='${tag} onboarding' AccountId=${account} Status=Draft Listing_Type__c=Sale`);
+      const open = () => (soql(`SELECT Missing_for_Portals__c FROM Asset WHERE Id = '${property}'`)[0].Missing_for_Portals__c || "").match(/Onboarding checklist: (\d+) open/)?.[1] ?? "0";
+      assert(open() === "12", `new sale property: ${open()} open, expected 12 (7 common + 5 sale)`);
+      update("Asset", property, "Onboarding_Checks__c='Owner ID and NIF checked;Caderneta Predial received;Landlord IBAN'");
+      assert(open() === "10", `sale with 2 common + 1 rent item: ${open()} open, expected 10 (rent items don't count)`);
+      update("Asset", property, "Listing_Type__c=Rent");
+      assert(open() === "9", `same items as rent: ${open()} open, expected 9`);
+      update("Asset", property, "Onboarding_Checks__c='Owner ID and NIF checked;Mediation contract signed;Caderneta Predial received;" +
+        "Energy certificate received;Usage licence received;Property visited and measured;At least 6 photos uploaded;" +
         "Landlord IBAN;Condominium rules;Inventory of contents;Utility contracts and meter readings;Multi-risk insurance'");
       assert(open() === "0", `rent with every item: ${open()} open, expected 0`);
-      return "sale 8 → 6, rent 5 → 0";
+      return "sale 12 → 10, rent 9 → 0";
     } finally {
-      if (property && remove("Product2", property).status !== 0) throw new Error(`could not delete Product2 ${property}`);
+      const left = [["Asset", property], ["Account", account]].filter(([o, id]) => id && remove(o, id).status !== 0);
+      if (left.length) throw new Error(`could not delete: ${left.map(([o, id]) => `${o} ${id}`).join(", ")}`);
     }
   });
 
@@ -366,10 +369,10 @@ if (!READ_ONLY) {
       ({ leadId, eventId } = r.json || {});
       assert(r.status === 201 && leadId && eventId, `status ${r.status}: ${r.text.slice(0, 160)}`);
       assert(r.json.ics?.includes("BEGIN:VCALENDAR"), "no .ics invite returned");
-      const lead = soql(`SELECT OwnerId, LeadSource, Property_of_Interest__r.ProductCode FROM Lead WHERE Id = '${leadId}'`)[0];
+      const lead = soql(`SELECT OwnerId, LeadSource, Property_of_Interest__r.Reference__c FROM Lead WHERE Id = '${leadId}'`)[0];
       const ev = soql(`SELECT OwnerId, WhoId, StartDateTime, Location FROM Event WHERE Id = '${eventId}'`)[0];
       assert(lead.LeadSource === "Website", `Lead Source "${lead.LeadSource}"`);
-      assert(!ref || lead.Property_of_Interest__r?.ProductCode === ref, `Property of Interest not set to ${ref}`);
+      assert(!ref || lead.Property_of_Interest__r?.Reference__c === ref, `Property of Interest not set to ${ref}`);
       assert(ev.WhoId === leadId, "event not linked to the lead");
       assert(ev.OwnerId === lead.OwnerId, "event not in the lead owner's calendar");
       assert(/^Video/.test(ev.Location || ""), `location "${ev.Location}"`);

@@ -8,10 +8,9 @@ const eur = (n) => (n == null ? "" : new Intl.NumberFormat("pt-PT", { style: "cu
 
 const PT = {
   Apartment: "Apartamento", House: "Moradia", Land: "Terreno", Commercial: "Loja / Comércio", Garage: "Garagem",
-  New: "Novo", Renovated: "Renovado", Good: "Bom estado", "To renovate": "Para recuperar",
-  Elevator: "Elevador", Parking: "Garagem", Balcony: "Varanda", Terrace: "Terraço", Garden: "Jardim", Pool: "Piscina",
-  "Sea view": "Vista mar", "River view": "Vista rio", "Air conditioning": "Ar condicionado", "Central heating": "Aquecimento central",
-  Furnished: "Mobilado", "Storage room": "Arrecadação", "Equipped kitchen": "Cozinha equipada",
+  Pool: "Piscina", Garden: "Jardim", Parking: "Garagem", Elevator: "Elevador",
+  "Air conditioning": "Ar condicionado", "Central heating": "Aquecimento central", "Terrace / balcony": "Terraço / varanda",
+  Furnished: "Mobilado", "Sea / river view": "Vista mar / rio", "Equipped kitchen": "Cozinha equipada",
 };
 const pt = (v) => PT[v] || v || "";
 
@@ -62,7 +61,7 @@ export function art(l, { big = false } = {}) {
     }
     building = `<rect x="125" y="${top}" width="150" height="${floors * 30}" fill="${wall}"/>
       <rect x="125" y="${top - 8}" width="150" height="8" fill="#7a2e2e"/>${win}
-      ${(l.features || []).includes("Balcony") ? `<rect x="134" y="${top + 52}" width="132" height="4" fill="#2a2522" opacity=".6"/>` : ""}`;
+      ${(l.features || []).includes("Terrace / balcony") ? `<rect x="134" y="${top + 52}" width="132" height="4" fill="#2a2522" opacity=".6"/>` : ""}`;
   }
   const river = (l.features || []).some((f) => /view/i.test(f)) || /Gaia|Ribeira|Foz|Cais/i.test(l.title || "");
   return `<svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(l.title)}">
@@ -89,7 +88,7 @@ function card(l) {
     <div class="body">
       <div class="price">${esc(priceText(l))}</div>
       <strong>${esc(l.title)}</strong>
-      <div class="meta">${esc(kindText(l))} · ${esc(l.grossArea)} m² · ${esc(l.zone)} ${energyBadge(l.energyRating)}</div>
+      <div class="meta">${esc(kindText(l))} · ${esc(l.netArea)} m² · ${esc(l.zone)} ${energyBadge(l.energyRating)}</div>
     </div></a>`;
 }
 
@@ -138,8 +137,8 @@ export async function detailPage() {
   if (!l) { el.innerHTML = `<div class="empty">Este imóvel já não está disponível. <a href="imoveis.html">Ver todos</a></div>`; return; }
   document.title = `${l.title} · Casa Douro Imóveis`;
   const facts = [
-    ["Tipo", kindText(l)], ["Área bruta", l.grossArea && `${l.grossArea} m²`], ["Área útil", l.netArea && `${l.netArea} m²`],
-    ["Casas de banho", l.bathrooms], ["Piso", l.floor], ["Estado", pt(l.condition)], ["Zona", l.zone], ["Referência", l.reference],
+    ["Tipo", kindText(l)], ["Área útil", l.netArea && `${l.netArea} m²`],
+    ["Casas de banho", l.bathrooms], ["Piso", l.floor], ["Zona", l.zone], ["Referência", l.reference],
   ].filter(([, v]) => v != null && v !== "");
   el.innerHTML = `
     <div>
@@ -147,7 +146,6 @@ export async function detailPage() {
       <h1 style="margin-top:20px">${esc(l.title)}</h1>
       <div class="meta">${esc(l.zone)} · Classe energética ${energyBadge(l.energyRating)}</div>
       <div class="facts">${facts.map(([k, v]) => `<div class="fact"><small>${esc(k)}</small><strong>${esc(v)}</strong></div>`).join("")}</div>
-      <div class="lang-toggle" role="group" aria-label="Idioma"><button data-lang="pt" aria-pressed="true">PT</button><button data-lang="en" aria-pressed="false">EN</button></div>
       <p id="desc">${esc(l.description?.pt)}</p>
       ${l.features?.length ? `<h3>Características</h3><ul class="tags">${l.features.map((f) => `<li>${esc(pt(f))}</li>`).join("")}</ul>` : ""}
     </div>
@@ -158,11 +156,6 @@ export async function detailPage() {
       <a class="btn ghost" href="servicos.html">Vender ou arrendar o seu imóvel?</a>
       <p class="meta" style="margin-top:14px">Escolha a hora; o agente liga-lhe ou envia link de vídeo. Recebe o convite para o calendário de imediato.</p>
     </aside>`;
-  el.querySelector(".lang-toggle").addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    el.querySelectorAll(".lang-toggle button").forEach((x) => x.setAttribute("aria-pressed", x === b));
-    el.querySelector("#desc").textContent = l.description?.[b.dataset.lang] || l.description?.pt || "";
-  });
 }
 
 export async function servicesPage() {

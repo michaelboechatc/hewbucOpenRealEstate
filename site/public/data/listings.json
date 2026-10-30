@@ -1,84 +1,27 @@
 [
   {
-    "reference": "CD-2026-028",
-    "title": "Apartamento T1 em Matosinhos para arrendar",
-    "operation": "rent",
-    "status": "Published",
-    "propertyType": "Apartment",
-    "typology": "T1",
-    "bedrooms": 1,
-    "bathrooms": 1,
-    "condition": "Good",
-    "price": 950,
-    "grossArea": 62,
-    "netArea": 54,
-    "floor": "3",
-    "features": [
-      "Elevator",
-      "Furnished",
-      "Equipped kitchen"
-    ],
-    "zone": "Matosinhos",
-    "energyRating": "C",
-    "description": {
-      "pt": "T1 mobilado a 300 m da praia de Matosinhos.",
-      "en": "Furnished 1-bed 300 m from Matosinhos beach."
-    },
-    "virtualTour": null
-  },
-  {
-    "reference": "CD-2026-025",
-    "title": "Loja comercial no Cais de Gaia",
-    "operation": "rent",
-    "status": "Published",
-    "propertyType": "Commercial",
-    "typology": null,
-    "bedrooms": null,
-    "bathrooms": 2,
-    "condition": "Good",
-    "price": 3000,
-    "grossArea": 210,
-    "netArea": 190,
-    "floor": "0",
-    "features": [
-      "River view",
-      "Air conditioning"
-    ],
-    "zone": "Vila Nova de Gaia",
-    "energyRating": "D",
-    "description": {
-      "pt": "Espaço comercial de 210 m² na zona ribeirinha, ideal para restauração.",
-      "en": "210 m² riverside retail unit, suited to food & beverage."
-    },
-    "virtualTour": null
-  },
-  {
-    "reference": "CD-2026-019",
-    "title": "Moradia T4 na Maia com jardim",
+    "reference": "CD-2026-011",
+    "title": "Apartamento T3 em Cedofeita com varanda",
     "operation": "sale",
     "status": "Published",
-    "propertyType": "House",
-    "typology": "T4",
-    "bedrooms": 4,
-    "bathrooms": 3,
-    "condition": "Good",
-    "price": 410000,
-    "grossArea": 240,
-    "netArea": 198,
-    "floor": null,
+    "propertyType": "Apartment",
+    "typology": "T3",
+    "bedrooms": 3,
+    "bathrooms": 2,
+    "price": 345000,
+    "netArea": 112,
+    "floor": "2",
     "features": [
-      "Parking",
-      "Garden",
+      "Elevator",
       "Central heating",
-      "Storage room"
+      "Terrace / balcony",
+      "Equipped kitchen"
     ],
-    "zone": "Maia",
+    "zone": "Porto Centro",
     "energyRating": "C",
     "description": {
-      "pt": "Moradia isolada com jardim e garagem para 2 carros, junto a escolas.",
-      "en": "Detached 4-bed house with garden and 2-car garage, near schools."
-    },
-    "virtualTour": null
+      "pt": "T3 luminoso a 5 minutos da Praça da República, varanda virada a sul e cozinha equipada."
+    }
   },
   {
     "reference": "CD-2026-014",
@@ -89,50 +32,86 @@
     "typology": "T2",
     "bedrooms": 2,
     "bathrooms": 2,
-    "condition": "Renovated",
     "price": 279000,
-    "grossArea": 95,
     "netArea": 84,
     "floor": "4",
     "features": [
-      "Elevator",
       "Parking",
+      "Elevator",
       "Air conditioning"
     ],
     "zone": "Boavista",
     "energyRating": "B",
     "description": {
-      "pt": "T2 remodelado com lugar de garagem, perto do metro Casa da Música.",
-      "en": "Renovated 2-bed with parking, close to Casa da Música metro."
-    },
-    "virtualTour": null
+      "pt": "T2 remodelado com lugar de garagem, perto do metro Casa da Música."
+    }
   },
   {
-    "reference": "CD-2026-011",
-    "title": "Apartamento T3 em Cedofeita com varanda",
+    "reference": "CD-2026-019",
+    "title": "Moradia T4 na Maia com jardim",
     "operation": "sale",
     "status": "Published",
-    "propertyType": "Apartment",
-    "typology": "T3",
-    "bedrooms": 3,
-    "bathrooms": 2,
-    "condition": "Good",
-    "price": 345000,
-    "grossArea": 128,
-    "netArea": 112,
-    "floor": "2",
+    "propertyType": "House",
+    "typology": "T4",
+    "bedrooms": 4,
+    "bathrooms": 3,
+    "price": 410000,
+    "netArea": 198,
+    "floor": null,
     "features": [
-      "Elevator",
-      "Balcony",
-      "Central heating",
-      "Equipped kitchen"
+      "Garden",
+      "Parking",
+      "Central heating"
     ],
-    "zone": "Porto Centro",
+    "zone": "Maia",
     "energyRating": "C",
     "description": {
-      "pt": "T3 luminoso a 5 minutos da Praça da República, varanda virada a sul e cozinha equipada.",
-      "en": "Bright 3-bed flat 5 minutes from Praça da República, south-facing balcony and equipped kitchen."
-    },
-    "virtualTour": null
+      "pt": "Moradia isolada com jardim e garagem para 2 carros, junto a escolas."
+    }
+  },
+  {
+    "reference": "CD-2026-025",
+    "title": "Loja comercial no Cais de Gaia",
+    "operation": "rent",
+    "status": "Published",
+    "propertyType": "Commercial",
+    "typology": null,
+    "bedrooms": null,
+    "bathrooms": 2,
+    "price": 3000,
+    "netArea": 190,
+    "floor": "0",
+    "features": [
+      "Air conditioning",
+      "Sea / river view"
+    ],
+    "zone": "Vila Nova de Gaia",
+    "energyRating": "D",
+    "description": {
+      "pt": "Espaço comercial de 210 m² na zona ribeirinha, ideal para restauração."
+    }
+  },
+  {
+    "reference": "CD-2026-028",
+    "title": "Apartamento T1 em Matosinhos para arrendar",
+    "operation": "rent",
+    "status": "Published",
+    "propertyType": "Apartment",
+    "typology": "T1",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 950,
+    "netArea": 54,
+    "floor": "3",
+    "features": [
+      "Elevator",
+      "Furnished",
+      "Equipped kitchen"
+    ],
+    "zone": "Matosinhos",
+    "energyRating": "C",
+    "description": {
+      "pt": "T1 mobilado a 300 m da praia de Matosinhos."
+    }
   }
 ]
