@@ -285,11 +285,13 @@ write("standardValueSets/AssetStatus.standardValueSet-meta.xml", f"<StandardValu
 
 
 # ---------- path with guidance ----------
+# Property__c is not a Path key field: the deployed Path (and the org) has none since the move to Asset.
+# The property is on the deal layout instead (Property and Commission section).
 GUIDE = {
     "New Enquiry": ("Qualify fast. Call within 1 hour: budget, zone, typology, timing, financing. Set the Deal Type.",
-                    ["Deal_Type__c", "Property__c", "Amount", "CloseDate"]),
+                    ["Deal_Type__c", "Amount", "CloseDate"]),
     "Viewing": ("Book and confirm the viewing. Send the property sheet. After the visit, log feedback as a call.",
-                ["Property__c", "NextStep"]),
+                ["NextStep"]),
     "Offer / Application": ("Purchase: get the written offer and proof of financing. Rental: collect the tenant application and income documents.",
                             ["Amount", "Tenant_Net_Income__c"]),
     "Verification": ("Open 'Verification Checklist' and tick every check. You cannot sign until it reaches 100%.",
@@ -560,6 +562,19 @@ write("flows/Property_Onboarding_Checklist.flow-meta.xml", flow4)
 write("quickActions/Asset.Onboarding_Checklist.quickAction-meta.xml",
       f"<QuickAction {NS}><flowDefinition>Property_Onboarding_Checklist</flowDefinition><label>Onboarding Checklist</label>"
       f"<optionsCreateFeedItem>false</optionsCreateFeedItem><type>Flow</type></QuickAction>")
+# Mediation contract e-signature (docs/e-signature.md): a Task the listing API picks up. The Subject is the
+# key contracts.mjs looks for. A formula, not literalValue: Starter refuses literalValue on Task.Subject.
+write("quickActions/Asset.Send_Mediation_Contract.quickAction-meta.xml",
+      f"<QuickAction {NS}><description>Asks for the mediation contract to be sent for e-signature (altaFlow). The listing API "
+      f"picks up the Task within 15 minutes and writes the signing link on it. See docs/e-signature.md.</description>"
+      f"<fieldOverrides><field>Subject</field><formula>&quot;Send mediation contract&quot;</formula></fieldOverrides>"
+      f"<fieldOverrides><field>ActivityDate</field><formula>TODAY() + 7</formula></fieldOverrides>"
+      f"<label>Send Mediation Contract</label><optionsCreateFeedItem>false</optionsCreateFeedItem>"
+      f"<quickActionLayout><layoutSectionStyle>TwoColumnsLeftToRight</layoutSectionStyle><quickActionLayoutColumns>"
+      f"<quickActionLayoutItems><emptySpace>false</emptySpace><field>ActivityDate</field><uiBehavior>Edit</uiBehavior></quickActionLayoutItems>"
+      f"</quickActionLayoutColumns><quickActionLayoutColumns/></quickActionLayout>"
+      f"<successMessage>Requested. The signing link appears on the Task within 15 minutes.</successMessage>"
+      f"<targetObject>Task</targetObject><targetParentField>What</targetParentField><type>Create</type></QuickAction>")
 
 # ---------- quick action ----------
 write("quickActions/Opportunity.Verification_Checklist.quickAction-meta.xml",
@@ -653,7 +668,7 @@ def asset_layout():
     ]
     body = "".join(section(l, c) for l, c in sections)
     acts = "".join(f"<platformActionListItems><actionName>{a}</actionName><actionType>{t}</actionType><sortOrder>{i}</sortOrder></platformActionListItems>"
-                   for i, (a, t) in enumerate([("Asset.Onboarding_Checklist", "QuickAction"), ("Edit", "StandardButton"),
+                   for i, (a, t) in enumerate([("Asset.Onboarding_Checklist", "QuickAction"), ("Asset.Send_Mediation_Contract", "QuickAction"), ("Edit", "StandardButton"),
                                                ("Clone", "StandardButton"), ("Delete", "StandardButton")]))
     rl = "".join(f"<relatedLists>{x}</relatedLists>" for x in [
         "<fields>ASSET.NAME</fields><fields>Portal__c</fields><fields>ASSET.STATUS</fields><fields>Listing_URL__c</fields><fields>Sync_Status__c</fields>"

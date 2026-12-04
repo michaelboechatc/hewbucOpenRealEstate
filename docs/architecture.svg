@@ -16,7 +16,7 @@
 
   <!-- title -->
   <text x="30" y="44" font-family="Fraunces, Georgia, serif" font-size="26" font-weight="600" fill="#2a2522">Casa Douro Imóveis: how it fits together</text>
-  <text x="30" y="68" class="s">Salesforce Starter Suite + a small AWS footprint. Everything deployed from VS Code and kept in GitHub.</text>
+  <text x="30" y="68" class="s">Salesforce Starter Suite + a small AWS footprint + altaFlow e-signature (POC). Everything deployed from VS Code and kept in GitHub.</text>
 
   <!-- people -->
   <text x="30" y="118" class="h" fill="#7a2e2e">People</text>
@@ -27,6 +27,20 @@
   <text x="972" y="46" class="t">Agents</text>
   <text x="972" y="65" class="s">work in Salesforce (Lightning)</text>
 
+
+  <!-- altaFlow e-signature (POC) -->
+  <text x="30" y="292" class="h" fill="#3d5a2a">E-signature · POC</text>
+  <rect x="30" y="304" width="220" height="196" rx="12" fill="#eef4e8" stroke="#9fbf86" stroke-dasharray="5 4"/>
+  <text x="46" y="332" class="t">altaFlow (airSlate)</text>
+  <text x="46" y="352" class="s">Mediation contract template</text>
+  <text x="46" y="370" class="s">(Lei 15/2013), pre-filled from</text>
+  <text x="46" y="388" class="s">the property and owner</text>
+  <text x="46" y="412" class="s">1. agent: commission, term, sign</text>
+  <text x="46" y="430" class="s">2. owner: NIF, ID, sign</text>
+  <text x="46" y="454" class="s">Bot "Send webhook on</text>
+  <text x="46" y="472" class="s">documents completion"</text>
+  <text x="46" y="490" class="s" font-style="italic">not deployed: no test env yet</text>
+
   <!-- AWS panel -->
   <rect x="270" y="100" width="420" height="530" rx="16" fill="#fbf3e6" stroke="#e7cfa6"/>
   <text x="290" y="128" class="h" fill="#a06a12">AWS · eu-central-1</text>
@@ -36,14 +50,15 @@
   <text x="306" y="190" class="s">Listings, services, Meet me button. HTTPS, security headers.</text>
   <text x="306" y="207" class="s">Public data live from the API · /photos/* · upload page</text>
 
-  <rect x="290" y="270" width="380" height="150" class="box"/>
+  <rect x="290" y="270" width="380" height="170" class="box"/>
   <text x="306" y="298" class="t">Listing API · Lambda (Node.js, no deps)</text>
   <text x="306" y="320" class="s">/public/listings · /public/services   (website)</text>
   <text x="306" y="338" class="s">/meet   → Lead + calendar Event + .ics invite</text>
   <text x="306" y="356" class="s">/sync   → publish / update / remove portal ads</text>
   <text x="306" y="374" class="s">/feed/{portal}.xml   /webhooks/{portal}   /leads</text>
   <text x="306" y="392" class="s">/photos/*   → owner upload links, review, publish</text>
-  <text x="306" y="410" class="s" font-style="italic">Only Pending / changed ads are processed (sync flags)</text>
+  <text x="306" y="410" class="s">/webhooks/altaflow   → signed contract PDF</text>
+  <text x="306" y="428" class="s" font-style="italic">Only Pending / changed ads are processed (sync flags)</text>
 
   <rect x="290" y="470" width="180" height="62" class="box"/>
   <text x="306" y="496" class="t">EventBridge</text>
@@ -55,8 +70,8 @@
   <text x="306" y="577" class="t">CloudWatch Logs</text>
   <text x="306" y="595" class="s">14-day retention</text>
   <rect x="490" y="552" width="180" height="56" class="box"/>
-  <text x="506" y="577" class="t">S3 · property photos</text>
-  <text x="506" y="595" class="s">private · upload → review</text>
+  <text x="506" y="577" class="t">S3 · photos + contracts</text>
+  <text x="506" y="595" class="s">private · photos, signed PDFs</text>
 
   <!-- Salesforce panel -->
   <rect x="730" y="100" width="440" height="460" rx="16" fill="#eaf2f6" stroke="#b7d0dc"/>
@@ -76,9 +91,10 @@
   <text x="972" y="289" class="s">Sync status / hash</text>
 
   <rect x="750" y="328" width="196" height="88" class="box"/>
-  <text x="764" y="354" class="t">Leads · Deals · Events</text>
+  <text x="764" y="354" class="t">Leads · Deals · Tasks</text>
   <text x="764" y="373" class="s">commission + 23% VAT</text>
   <text x="764" y="391" class="s">effort rate for rentals</text>
+  <text x="764" y="408" class="s">signed contract → File</text>
   <rect x="958" y="328" width="196" height="88" class="box"/>
   <text x="972" y="354" class="t">Flows + Path</text>
   <text x="972" y="373" class="s">verification checklist</text>
@@ -124,9 +140,18 @@
 
   <path d="M1056 80 V100" class="ln"/>
 
-  <path d="M380 470 V420" class="ln"/>
-  <path d="M580 420 V470" class="ln"/>
+  <path d="M380 470 V440" class="ln"/>
+  <path d="M580 440 V470" class="ln"/>
 
   <path d="M670 400 H710 V672 H750" class="ln" marker-start="url(#a)"/>
   <text x="700" y="575" class="lb" transform="rotate(-90 700 575)">publish · feeds · leads</text>
+
+  <path d="M215 204 V304" class="ln"/>
+  <text x="205" y="244" class="lb" text-anchor="end">owner signs</text>
+  <text x="205" y="258" class="lb" text-anchor="end">(email invite)</text>
+
+  <path d="M290 330 H250" class="ln"/>
+  <text x="252" y="322" class="lb" font-size="10.5">invite</text>
+  <path d="M250 420 H290" class="ln"/>
+  <text x="252" y="412" class="lb" font-size="10.5">signed</text>
 </svg>

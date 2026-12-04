@@ -4,41 +4,41 @@
     "name": "Destaque premium nos portais (30 dias)",
     "description": "O seu anúncio em destaque no Idealista e no Imovirtual durante 30 dias.",
     "price": 99,
-    "payUrl": "https://buy.stripe.com/test_14A7sMdgGgHN7fVc4Cak000"
+    "payUrl": null
   },
   {
     "code": "SRV-CLEAN",
     "name": "Limpeza profunda pré-venda",
     "description": "Limpeza completa antes das fotografias e das visitas. Apartamentos até 120 m².",
     "price": 220,
-    "payUrl": "https://buy.stripe.com/test_7sY7sM1xY8bh1VB1pYak005"
+    "payUrl": null
   },
   {
     "code": "SRV-ENERGY",
     "name": "Certificado energético (tratamos de tudo)",
     "description": "Marcamos o perito qualificado SCE e tratamos da papelada. Obrigatório para anunciar ou vender. Preço para apartamentos até T3.",
     "price": 180,
-    "payUrl": "https://buy.stripe.com/test_7sYaEY2C21MTgQvb0yak003"
+    "payUrl": null
   },
   {
     "code": "SRV-PHOTO",
     "name": "Fotografia profissional + visita virtual",
     "description": "Até 25 fotografias HDR, planta e visita virtual 3D, prontas para todos os portais.",
     "price": 290,
-    "payUrl": "https://buy.stripe.com/test_9B6aEY0tUgHNgQv8Sqak002"
+    "payUrl": null
   },
   {
     "code": "SRV-STAGING",
     "name": "Consultoria de home staging",
     "description": "Visita ao imóvel e plano divisão a divisão para vender ou arrendar mais depressa.",
     "price": 350,
-    "payUrl": "https://buy.stripe.com/test_8x2aEY4Kaajp0Rxb0yak004"
+    "payUrl": null
   },
   {
     "code": "SRV-VAL",
     "name": "Relatório de avaliação do imóvel",
     "description": "Avaliação escrita de mercado com 5 vendas comparáveis, entregue em 3 dias úteis. Descontada na comissão se vender connosco.",
     "price": 150,
-    "payUrl": "https://buy.stripe.com/test_14A28sa4u3V16bR3y6ak001"
+    "payUrl": null
   }
 ]

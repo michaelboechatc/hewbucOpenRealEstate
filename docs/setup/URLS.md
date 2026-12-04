@@ -6,7 +6,7 @@
 
 | What | URL |
 |---|---|
-| Agency website | <https://d34kq6ap6miean.cloudfront.net> |
+| Agency website | `<SITE>` (the CloudFront URL printed by `site/deploy.sh`) |
 | Listings / services pages | `/imoveis.html`, `/imovel.html?ref=CD-2026-028`, `/servicos.html` |
 | Owner photo upload | `/upload.html?ref=…&t=…` (only with a link from `POST /photos/link`; not indexed) |
 

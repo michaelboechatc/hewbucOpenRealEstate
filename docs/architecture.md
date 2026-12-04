@@ -13,6 +13,7 @@
 | Listing API | AWS Lambda (Node.js, no dependencies) | Starter can't run custom code (Apex). Talks to Salesforce over the REST API. |
 | Sync schedule | AWS EventBridge (every 15 min) | Sends only ads marked Pending / changed / to remove. |
 | Secrets | AWS SSM Parameter Store (SecureString) | JWT key, API key, feed token, portal credentials. Never in git. |
+| Mediation contract e-signature (POC, not deployed) | altaFlow (airSlate), PDF archived in the photos bucket under `contracts/` | Starter has no e-signature. altaFlow pre-fills the contract, collects both signatures and calls a webhook when done; the Lambda files the signed PDF. Design: [e-signature.md](e-signature.md). |
 
 ## Data flows
 
@@ -23,6 +24,8 @@
 5. **Feeds and leads**: feed portals pull `/feed/{portal}.xml`; portal webhooks and website forms create Leads linked to the property.
 6. **Photos**: the agent creates an upload link for the owner (`POST /photos/link`, signed, valid 7 days). The owner's browser resizes each photo to 2048 px and re-encodes it as JPEG (EXIF/GPS removed), then uploads it straight to `incoming/<ref>/` with a presigned URL. The agent reviews and approves (`/photos/approve`): the Lambda strips metadata again, writes `photos/<ref>/01.jpg…` and `index.json`, clears the CloudFront cache and re-queues the property's portal ads. From then on the website, `/public/listings`, the XML feeds (`<images>`) and the Imovirtual payload use the photos. At 6 approved photos the onboarding item *At least 6 photos uploaded* is ticked. Unreviewed uploads expire after 30 days.
 
+7. **Mediation contract (POC)**: the agent creates a Task *Send mediation contract* on the property. The 15-minute run starts an altaFlow flow pre-filled with the property and owner, and puts the agent's signing link on the Task. The agent signs first, then the owner (email invite). altaFlow's completion bot calls `/webhooks/altaflow`. The Lambda checks the flow with the altaFlow API, downloads the signed PDF, stores it in S3 `contracts/<ref>/`, attaches it as a File on the property, ticks *Mediation contract signed* and completes the Task. No new Salesforce fields. Details: [e-signature.md](e-signature.md).
+
 ## Security notes
 
 - Lambda logs in with the JWT bearer flow through an **External Client App**, pre-authorised for one permission set only.
@@ -30,3 +33,4 @@
 - The photos bucket is private too. CloudFront may read `photos/*` only, never `incoming/` (unreviewed uploads). Uploads need a link signed with an HMAC secret (SSM `photo-upload-secret`) that names one property and expires; each presigned URL is bound to the file's type and exact size (max 15 MB, JPEG/PNG/HEIC/WebP), and only JPEGs can be approved. The upload page is `noindex` and sends no referrer.
 - Public endpoints (`/public/*`, `/meet`) expose public listing fields only; `/meet` has a honeypot and input limits. For production, add rate limiting (e.g. AWS WAF) and a CAPTCHA on Meet me.
 - Admin endpoints (`/listings`, `/sync`, `/leads`) require the `x-api-key` header; feeds and webhooks require a token.
+- E-signature (POC): `/webhooks/altaflow` needs its own token, and every call is confirmed against the altaFlow API before a document is filed. Signed contracts sit under `contracts/`, which CloudFront can't read. The owner's NIF and ID number exist only inside the signed PDF.

@@ -23,7 +23,7 @@ The demo agency is fictional: *Casa Douro Imóveis*, Porto. All people, emails a
 
 ![Architecture](docs/architecture.png)
 
-See [docs/architecture.md](docs/architecture.md) and the [cost estimate](docs/costs.md) (≈ €130/month for 5 agents).
+See [docs/architecture.md](docs/architecture.md), the [data model](docs/data-model.md) and the [cost estimate](docs/costs.md) (≈ €130/month for 5 agents).
 
 ## Starter Suite limits this kit works around
 
@@ -101,11 +101,13 @@ It exports the public listings and services from Salesforce, uploads the site an
 force-app/                    Salesforce metadata (fields, flows, path, layouts, validation rules, permission sets, External Client App)
 scripts/build/                generate_metadata.py: one Python file that generates all the metadata above
 scripts/seed/                 seed.mjs (load demo data), reset.mjs (delete it)
-scripts/setup/                configure-login.sh
+scripts/setup/                configure-login.sh, activate-flows.mjs
+scripts/photos/               photos.mjs (upload links, approve, remove)
+scripts/test/                 regression.mjs (end-to-end checks: org, API, AWS, website)
 integrations/listing-api/     AWS Lambda (Node.js, no dependencies) + CloudFormation template
 site/                         Agency website (static HTML/CSS/JS), build + deploy scripts, CloudFormation
 brand/                        Logo, mark, brand guide
-docs/                         Architecture diagram, cost estimate
+docs/                         Architecture and data model diagrams, cost estimate, setup guides
 series/                       LinkedIn articles, setup checklists, demo CSVs, screenshots
 ```
 
@@ -119,6 +121,12 @@ python3 scripts/build/generate_metadata.py force-app/main/default
 
 - **Portal contracts.** Imovirtual has an official partner API (OLX Group) but needs partner approval. Idealista, Casa SAPO and SUPERCASA work through feeds or partner agreements. Publishing code for Imovirtual runs in dry-run mode until you add credentials.
 - **Legal review.** The checklists reflect common practice in Portugal (AML Law 83/2017, Lei 15/2013 on mediation, energy certificates). They're a starting point, not legal advice.
+
+## Secrets and safety
+
+- No keys or passwords are in this repo. The login key pair is created on your machine (`~/.config/casa-douro-listing-api`, never committed), and every API key and token lives in AWS SSM Parameter Store: see [docs/setup/KEYS.md](docs/setup/KEYS.md).
+- The demo data is fictional. Don't load real client data into a trial you share.
+- `scripts/test/regression.mjs` checks the public endpoints never expose owners, addresses, commissions or IDs, and that the photo buckets refuse direct access.
 
 ## License
 

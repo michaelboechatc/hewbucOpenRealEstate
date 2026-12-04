@@ -1,45 +1,52 @@
-# Importing demo data into Starter Suite
+# Importing the demo data into Starter Suite
 
-**Recommended:** load everything with `node scripts/seed/seed.mjs --org <alias>` (Starter's API works). This guide is the manual alternative with the **Data Import Wizard**. Note the CSV headers are Salesforce API names, so map them by hand in the wizard.
+**Recommended:** load everything with the seed script. Starter's API works, and the script resolves every lookup for you:
 
-## Where to find it
+```sh
+node scripts/seed/seed.mjs --org <alias>
+```
 
-Setup (gear icon) → search **Data Import Wizard** → **Launch Wizard**.
-In some Starter orgs it also appears under the guided setup as **Import Data**.
+It's safe to re-run: records are matched on a key (name, email, product code or reference) and skipped if they already exist. To remove the demo data again: `node scripts/seed/reset.mjs --org <alias> --yes` (deletes **all** accounts, contacts, leads, deals, products and assets, so only use it on a demo org).
 
-## Import order
+This guide is the manual alternative, for anyone who prefers clicking. Deploy the metadata first (`force-app`): the custom fields and picklist values must exist before any import.
 
-Import in file-number order so lookups resolve by name:
+## The files
 
-| File                    | Wizard object                | Match on       | Notes |
-|-------------------------|------------------------------|----------------|-------|
-| `01-accounts.csv`       | Accounts and Contacts        | Account Name   | Import accounts first, alone |
-| `02-contacts.csv`       | Accounts and Contacts        | Email          | `Account Name` column links each contact to its account |
-| `03-leads.csv`          | Leads                        | Email          | Set **Lead Source** from the file |
-| `04-opportunities.csv`  | ⚠️ Not supported by the wizard | —            | See below |
+All in `series/01-real-estate/data/`, numbered in load order. Headers are Salesforce API names. A `ref:` column holds the *name or key* of a related record, which the seed script turns into an ID.
 
-## Opportunities
+| File | Object | Rows | Key | Lookups (`ref:` columns) |
+|---|---|---|---|---|
+| `01-accounts.csv` | Account | 10 | Name | — |
+| `02-contacts.csv` | Contact | 14 | Email | Account (by name) |
+| `03-property-types.csv` | Product (Family *Property*) | 12 | Product Code | — |
+| `04-services.csv` | Product (Family *Agency Service*) + standard price | 6 | Product Code | — |
+| `05-properties.csv` | Asset (the property) | 9 | Reference | Product (by code), Account (owner, by name) |
+| `06-leads.csv` | Lead | 20 | Email | Property of Interest (by reference) |
+| `07-deals.csv` | Opportunity | 8 | Name | Account (by name), Property (by reference) |
+| `08-portal-publications.csv` | Asset (portal ad, child of the property) | 7 | Reference | Parent (property, by reference), Account (by name) |
 
-The Data Import Wizard does **not** support Opportunities. Data Loader does, but it needs API access, which Starter lacks.
+## What the Data Import Wizard can do
 
-Options:
+Setup (gear icon) → Quick Find **Data Import Wizard** → **Launch Wizard**.
 
-1. **Create them by hand** (recommended for the demo): `04-opportunities.csv` has 8 rows, which takes about 10 minutes. It also gives you screenshots of the opportunity screen for the article.
-2. **Convert leads**: convert 3–4 of the leads in `03-leads.csv`. Converting creates the account, contact and opportunity in one step, and it shows a real workflow for the article.
+The wizard handles **Accounts and Contacts** and **Leads**. It doesn't import Products, Assets or Opportunities.
 
-Check whether your Starter org has a native **Import** button on the Opportunities list view. Some newer Starter releases add simplified importers, and it's worth a line in the article if so.
+| File | How |
+|---|---|
+| `01-accounts.csv` | Wizard → Accounts and Contacts. Match on Account Name |
+| `02-contacts.csv` | Wizard → Accounts and Contacts. Map `ref:AccountId` to *Account Name* so each contact lands on its household |
+| `06-leads.csv` | Wizard → Leads. Leave `ref:Property_of_Interest__c` unmapped (the wizard can't look up an Asset by reference); set it by hand on the few leads you need |
+| `03`, `04` (Products) | By hand: Product → New. For services, add the price in the Standard Price Book and, if you have one, the payment link in *Display URL* |
+| `05`, `08` (Assets) | By hand: App Launcher → Assets → New. Create the property first; then each portal ad with *Parent Asset* = the property |
+| `07` (Opportunities) | By hand, or convert a few leads (that creates the account, contact and deal in one step, and makes a good demo) |
+
+By hand, the 12 types, 6 services, 9 properties, 7 ads and 8 deals take about an hour. That's why the seed script exists.
 
 ## Field mapping tips
 
-- Column headers in the CSVs match the standard field labels, so the wizard auto-maps most of them.
-- Custom fields (for example `Property Type`) must exist **before** import. Create them first (see `setup-checklist.md`).
-- Picklist values must match exactly, including accents (`Imóvel` ≠ `Imovel`).
+- Picklist values must match exactly, including accents (`Família` ≠ `Familia`, `Certidão Permanente: no liens`).
+- Multi-select values (onboarding checks, publish-on portals, buyer and tenant checks) are separated by `;` in the CSVs.
 - Save CSVs as **UTF-8** to keep Portuguese characters (ã, ç, é) intact.
 - Dates use `YYYY-MM-DD`.
-
-## Rebuilding a fresh trial
-
-1. Create custom fields and picklist values (checklist steps 1–3)
-2. Import accounts → contacts → leads
-3. Create opportunities by hand or by lead conversion
-4. Finish the remaining checklist steps (email template, dashboard)
+- Payment links aren't in the CSVs: they belong to your own Stripe account.
+- A property can't be saved as *Ready to Publish* or *Published* while *Missing for Portals* lists something. Import as *Draft* if you're not ticking the onboarding checklist.

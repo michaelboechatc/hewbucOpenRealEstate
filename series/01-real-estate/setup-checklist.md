@@ -21,6 +21,8 @@ This list is for the article: run the build, check each result and capture the s
 | 01b | Onboarding Checklist | The screen flow on `CD-2026-031` (sale: 7 of 12 items open) |
 | 02 | Property, ready | Same section empty, Status *Published*, Child Assets related list = portal publications with URL / status |
 | 02b | Property types | Products list: T1 Apartment, T2 House… (Family *Property*) |
+| 02c | Object Manager → Asset → Fields & Relationships | The 25 custom fields ("25 of 25") for the W1 field-budget post. Erase old deleted fields first |
+| 02d | Property related lists | Child Assets (portal ads), Deals and Interested Leads on one property. W1 uses a GIF frame for now (`../02-data-model/property-related.png`) |
 | 03 | Deal with Path | Stage path + guidance panel, Deal Type, commission + VAT fields |
 | 04 | Verification Checklist | The screen flow open on a rental deal (tenant checks) |
 | 05 | Validation in action | Trying to move a deal to *Contract Signed* with the checklist incomplete (error message) |
@@ -31,9 +33,9 @@ This list is for the article: run the build, check each result and capture the s
 
 | # | Screen | What to show |
 |---|---|---|
-| 10 | Home page | Hero + featured listings (light mode) |
-| 11 | Property page | Energy badge, details, **Meet me** button |
-| 12 | Services page | "Pagar agora" buttons |
+| 10 | Home page ✅ captured | Hero + featured listings (light mode) |
+| 11 | Property page ✅ captured | Energy badge, details, **Meet me** button |
+| 12 | Services page ✅ captured | "Pagar agora" buttons |
 | 13 | Stripe checkout | Test mode, MB WAY / Multibanco visible (blur nothing personal: use fake data) |
 | 14 | Back on site | "Pagamento recebido, obrigado." |
 
@@ -44,6 +46,10 @@ This list is for the article: run the build, check each result and capture the s
 | 20 | Architecture | `docs/architecture.png` (already made) |
 | 21 | Sync plan | Terminal: `curl … /sync/plan` output, or the Lambda log of one sync run |
 | 22 | Imovirtual | OLX app page (status) or, once live, the `[qatest-mercury]` test ad |
+
+## Before the Salesforce screenshots
+
+- [ ] Org clean-up from the move to Asset: delete and erase the 23 old property fields on Product, and erase `Lead.Property_of_Interest_del` / `Opportunity.Property_del` (list in `../README.md`, launch checklist)
 
 ## Clean up after screenshots
 

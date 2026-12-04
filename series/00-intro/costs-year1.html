@@ -1,0 +1,25 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+body{margin:0;background:#f4efe8;font-family:"Helvetica Neue",Arial,sans-serif;color:#2a2522}
+.w{width:1520px;padding:40px}
+h1{font-size:34px;margin:0 0 6px} p.s{font-size:19px;color:#5b524c;margin:0 0 24px}
+table{border-collapse:collapse;width:100%;font-size:20px;background:#fff;border-radius:14px;overflow:hidden}
+th{background:#1F4E5F;color:#fff;text-align:right;padding:14px 16px;font-weight:600;font-size:18px}
+th:first-child,td:first-child{text-align:left}
+td{padding:14px 16px;text-align:right;border-bottom:1px solid #e4dcd2;font-variant-numeric:tabular-nums}
+tr.y td{background:#fbf6ef;font-weight:700;border-bottom:none}
+td.f{font-weight:700;color:#1F4E5F}
+.n{font-size:16px;color:#5b524c;margin-top:16px;line-height:1.5}
+</style></head><body><div class="w">
+<h1>Year 1: what it costs as the agency grows</h1>
+<p class="s">Scenario for a small agency on Salesforce Starter + AWS. Fixed costs per month; card fees only when services are sold.</p>
+<table>
+<tr><th>Quarter</th><th>Agents</th><th>Active listings</th><th>Visits / month</th><th>Services sold / month</th><th>Salesforce</th><th>AWS</th><th>Domain</th><th>Fixed / month</th><th>Stripe fees / month</th></tr>
+<tr><td>Q1</td><td>3</td><td>60</td><td>2,000</td><td>10</td><td>€75</td><td>≈ €1</td><td>€2</td><td class="f">≈ €78</td><td>≈ €33</td></tr>
+<tr><td>Q2</td><td>5</td><td>150</td><td>5,000</td><td>20</td><td>€125</td><td>≈ €1</td><td>€2</td><td class="f">≈ €128</td><td>≈ €65</td></tr>
+<tr><td>Q3 (summer peak)</td><td>7</td><td>250</td><td>12,000</td><td>30</td><td>€175</td><td>≈ €2</td><td>€2</td><td class="f">≈ €179</td><td>≈ €98</td></tr>
+<tr><td>Q4</td><td>10</td><td>400</td><td>20,000</td><td>40</td><td>€250</td><td>≈ €3</td><td>€2</td><td class="f">≈ €255</td><td>≈ €130</td></tr>
+<tr class="y"><td>Year 1</td><td></td><td></td><td></td><td></td><td>€1,875</td><td>≈ €21</td><td>€24</td><td class="f">≈ €1,920</td><td>≈ €980</td></tr>
+</table>
+<div class="n">Stripe: about 1.5% + €0.25 per European card payment on an average €200 service (≈ €60,000 of services in the year). Photos: 400 listings × 20 web-size photos ≈ 3 GB in S3 ≈ €0.08/month. Ten agents on Pro Suite: ≈ €1,000/month.</div>
+</div></body></html>

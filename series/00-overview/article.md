@@ -1,5 +1,7 @@
 # Your first CRM doesn't need to be complicated: Salesforce Starter Suite for small businesses
 
+> **Superseded.** First idea for the series (one industry per article). The series became a 5-week deep-dive on the real estate kit; the published intro is [`00-intro/article.md`](../00-intro/article.md). Kept for reference only. Its "no API access" limit turned out to be wrong.
+>
 > Series intro. Target: ~800 words. Tone: practical, no hype.
 
 ## Hook

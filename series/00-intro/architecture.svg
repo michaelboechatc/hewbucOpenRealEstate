@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="Helvetica Neue, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2a2522"/>
+    </marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c9a24b"/>
+    </marker>
+    <style>
+      .box{fill:#ffffff;stroke:#2a2522;stroke-width:2;rx:14}
+      .sf{fill:#1F4E5F;stroke:#1F4E5F}
+      .aws{fill:#fbf6ef;stroke:#c9a24b;stroke-width:2}
+      .ext{fill:#ffffff;stroke:#e08a7a;stroke-width:2}
+      .t{font-size:24px;font-weight:700;fill:#2a2522}
+      .s{font-size:17px;fill:#5b524c}
+      .tw{font-size:24px;font-weight:700;fill:#ffffff}
+      .sw{font-size:17px;fill:#dfe9ec}
+      .l{font-size:15px;fill:#2a2522}
+      .lg{font-size:15px;fill:#8a6d22;font-weight:700}
+      .ln{stroke:#2a2522;stroke-width:2;fill:none;marker-end:url(#a)}
+      .lp{stroke:#c9a24b;stroke-width:3;fill:none;marker-end:url(#g);stroke-dasharray:8 6}
+      .zone{font-size:16px;font-weight:700;letter-spacing:2px;fill:#8a7f76}
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="#f4efe8"/>
+  <text x="60" y="62" font-size="34" font-weight="700" fill="#2a2522">Casa Douro: a real estate CRM on Salesforce Starter</text>
+  <text x="60" y="96" font-size="19" fill="#5b524c">Salesforce owns the data · code lives outside Salesforce · everything is source</text>
+
+  <!-- zones -->
+  <text x="60" y="150" class="zone">PEOPLE</text>
+  <text x="430" y="150" class="zone">AWS (≈ €0–3 / MONTH)</text>
+  <text x="1150" y="150" class="zone">SALESFORCE &amp; PARTNERS</text>
+  <rect x="410" y="165" width="690" height="690" rx="20" fill="none" stroke="#c9a24b" stroke-width="2" stroke-dasharray="6 6"/>
+
+  <!-- people -->
+  <rect x="60" y="180" width="300" height="110" rx="14" class="ext"/>
+  <text x="80" y="220" class="t">Website visitors</text>
+  <text x="80" y="248" class="s">browse, book "Meet me",</text>
+  <text x="80" y="270" class="s">pay for services</text>
+
+  <rect x="60" y="430" width="300" height="110" rx="14" class="ext"/>
+  <text x="80" y="470" class="t">Owners, photographers</text>
+  <text x="80" y="498" class="s">upload photos with a signed</text>
+  <text x="80" y="520" class="s">link; resized in the browser</text>
+
+  <rect x="60" y="690" width="300" height="110" rx="14" class="ext"/>
+  <text x="80" y="730" class="t">Agents (5–10)</text>
+  <text x="80" y="758" class="s">work in Salesforce:</text>
+  <text x="80" y="780" class="s">properties, leads, deals</text>
+
+  <!-- AWS -->
+  <rect x="440" y="180" width="300" height="110" rx="14" class="aws"/>
+  <text x="460" y="220" class="t">CloudFront</text>
+  <text x="460" y="248" class="s">website + /photos/*</text>
+  <text x="460" y="270" class="s">cached, HTTPS, free tier</text>
+
+  <rect x="780" y="180" width="290" height="110" rx="14" class="aws"/>
+  <text x="800" y="220" class="t">S3 (private)</text>
+  <text x="800" y="248" class="s">site files · photos bucket</text>
+  <text x="800" y="270" class="s">incoming/ expires in 30 days</text>
+
+  <rect x="440" y="430" width="630" height="140" rx="14" class="aws"/>
+  <text x="460" y="470" class="t">Listing API (one Lambda, Node.js, no dependencies)</text>
+  <text x="460" y="500" class="s">/public listings · Meet me bookings · photo upload links &amp; approval</text>
+  <text x="460" y="524" class="s">XML feeds · OLX adverts · portal sync · writes status back</text>
+  <text x="460" y="548" class="s">logs in through an External Client App (JWT)</text>
+
+  <rect x="440" y="690" width="300" height="110" rx="14" class="aws"/>
+  <text x="460" y="730" class="t">EventBridge</text>
+  <text x="460" y="758" class="s">portal sync every</text>
+  <text x="460" y="780" class="s">15 minutes</text>
+
+  <rect x="780" y="690" width="290" height="110" rx="14" class="aws"/>
+  <text x="800" y="730" class="t">SSM secrets</text>
+  <text x="800" y="758" class="s">keys and tokens,</text>
+  <text x="800" y="780" class="s">never in git</text>
+
+  <!-- Salesforce + partners -->
+  <rect x="1150" y="400" width="390" height="200" rx="16" class="sf"/>
+  <text x="1175" y="445" class="tw">Salesforce Starter</text>
+  <text x="1175" y="478" class="sw">single source of truth</text>
+  <text x="1175" y="506" class="sw">properties (Asset) · ads (child Assets)</text>
+  <text x="1175" y="532" class="sw">leads · deals · viewings · services</text>
+  <text x="1175" y="558" class="sw">flows, Path, checklist · 15k API calls/day</text>
+  <text x="1175" y="584" class="sw">≈ €25 per user / month</text>
+
+  <rect x="1150" y="180" width="390" height="130" rx="14" class="ext"/>
+  <text x="1175" y="220" class="t">Property portals</text>
+  <text x="1175" y="248" class="s">Idealista · Casa SAPO · SUPERCASA</text>
+  <text x="1175" y="270" class="s">pull XML feeds (with photo links)</text>
+  <text x="1175" y="292" class="s">Imovirtual via the OLX API</text>
+
+  <rect x="1150" y="690" width="390" height="110" rx="14" class="ext"/>
+  <text x="1175" y="730" class="t">Stripe Payment Links</text>
+  <text x="1175" y="758" class="s">card, MB WAY, Multibanco</text>
+  <text x="1175" y="780" class="s">price + link kept in Salesforce</text>
+
+  <!-- arrows -->
+  <path class="ln" d="M360 235 H436"/>
+  <path class="ln" d="M740 235 H776"/>
+  <path class="ln" d="M300 290 C300 360 520 360 560 426"/>
+  <text x="425" y="330" class="l">live listings, bookings</text>
+
+  <path class="lp" d="M360 485 H436"/>
+  <text x="398" y="472" class="lg" text-anchor="middle">upload</text>
+  <path class="lp" d="M960 430 V294"/>
+  <text x="948" y="372" class="lg" text-anchor="end">approve → photos/</text>
+
+  <path class="ln" d="M1070 500 H1146"/>
+  <path class="ln" d="M1146 520 H1074"/>
+  <text x="1078" y="490" class="l">REST</text>
+
+  <path class="ln" d="M590 690 V574"/>
+  <text x="600" y="640" class="l">every 15 min</text>
+  <path class="ln" d="M925 690 V574"/>
+  <text x="935" y="640" class="l">secrets</text>
+
+  <path class="ln" d="M1070 450 C1110 420 1110 330 1146 300"/>
+  <text x="1078" y="395" class="l" text-anchor="end">ads</text>
+
+  <path class="ln" d="M210 800 V865 H1125 V565 H1146"/>
+  <text x="230" y="880" class="l">agents work in Salesforce</text>
+  <path class="ln" d="M60 250 H32 V885 H1345 V804"/>
+  <text x="1335" y="845" class="l" text-anchor="end">visitors pay</text>
+</svg>

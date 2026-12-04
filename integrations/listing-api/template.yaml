@@ -44,6 +44,11 @@ Resources:
             Status: Enabled
             Prefix: incoming/
             ExpirationInDays: 30
+          # Signed mediation contracts (contracts.mjs): kept 10 years, never served by CloudFront
+          - Id: expire-contracts
+            Status: Enabled
+            Prefix: contracts/
+            ExpirationInDays: 3650
           - Id: abort-incomplete-uploads
             Status: Enabled
             AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 }
@@ -91,6 +96,10 @@ Resources:
               - Effect: Allow
                 Action: [s3:PutObject, s3:GetObject, s3:DeleteObject]
                 Resource: [!Sub "${PhotosBucket.Arn}/incoming/*", !Sub "${PhotosBucket.Arn}/photos/*"]
+              # Signed contracts: write only. The Lambda never reads them back
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub "${PhotosBucket.Arn}/contracts/*"
               - Effect: Allow
                 Action: s3:ListBucket
                 Resource: !GetAtt PhotosBucket.Arn

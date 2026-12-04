@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#f4efe8;font-family:"Helvetica Neue",Arial,sans-serif;color:#2a2522}
+.w{width:1520px;padding:40px}
+h1{font-size:34px;margin:0 0 6px} p.s{font-size:19px;color:#5b524c;margin:0 0 26px}
+.cols{display:flex;gap:28px}
+.c{flex:1;background:#fff;border-radius:14px;overflow:hidden;border:2px solid #1F4E5F}
+.c.g{border-color:#c9a24b}
+.h{background:#1F4E5F;color:#fff;padding:18px 22px}
+.c.g .h{background:#c9a24b;color:#2a2522}
+.k{font-size:14px;font-weight:700;letter-spacing:1.5px;opacity:.8}
+.t{font-size:26px;font-weight:700;margin-top:4px}
+table{border-collapse:collapse;width:100%;font-size:19px}
+td{padding:13px 22px;border-bottom:1px solid #e4dcd2;vertical-align:top}
+td.v{text-align:right;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+tr.tot td{background:#fbf6ef;font-weight:700;font-size:21px;border-bottom:none}
+.d{padding:16px 22px;font-size:17px;color:#5b524c;line-height:1.45;border-top:1px solid #e4dcd2}
+.n{font-size:15px;color:#5b524c;margin-top:18px}
+</style></head><body><div class="w">
+<h1>Website and online payments for a 5-agent agency: what it costs</h1>
+<p class="s">About 150 listings, 5,000 visits and 20 paid services a month. Prices and links live in Salesforce Starter; the site and the checkout only read them.</p>
+<div class="cols">
+<div class="c"><div class="h"><div class="k">FIXED · EVERY MONTH</div><div class="t">The website</div></div>
+<table>
+<tr><td>Hosting: CloudFront + private S3, HTTPS, security headers</td><td class="v">€0</td></tr>
+<tr><td>Live listings and services from Salesforce (one Lambda)</td><td class="v">€0</td></tr>
+<tr><td>Property photos, ~1.5 GB</td><td class="v">≈ €0.05</td></tr>
+<tr><td>Logs, 14 days</td><td class="v">&lt; €0.50</td></tr>
+<tr><td>Own domain (€15–25 a year)</td><td class="v">≈ €2</td></tr>
+<tr class="tot"><td>Total per month</td><td class="v">≈ €2</td></tr>
+</table>
+<div class="d">Inside AWS's always-free tier at this volume. Changing a price or a listing is a Salesforce edit, never a website change.</div></div>
+<div class="c g"><div class="h"><div class="k">VARIABLE · ONLY WHEN YOU SELL</div><div class="t">Online payments (Stripe Payment Links)</div></div>
+<table>
+<tr><td>Monthly fee, setup fee</td><td class="v">€0</td></tr>
+<tr><td>Per European card payment: ~1.5% + €0.25</td><td class="v">≈ €3.25 / €200 sale</td></tr>
+<tr><td>20 services × ~€200 a month</td><td class="v">≈ €65</td></tr>
+<tr class="tot"><td>Out of ≈ €4,000 of sales</td><td class="v">≈ 1.6%</td></tr>
+</table>
+<div class="d">Card, MB WAY and more on one hosted page. No card data ever touches Salesforce or the website. Salesforce's own Pay Now isn't available in Portugal yet.</div></div>
+</div>
+<div class="n">AWS figures from the always-free tier; Stripe standard EEA card rate, check stripe.com/pt/pricing (MB WAY and other methods differ). On top of Salesforce Starter: 5 users × €25 = €125 a month.</div>
+</div></body></html>

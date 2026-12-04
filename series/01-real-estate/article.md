@@ -1,7 +1,6 @@
 # I built a real estate agency CRM on Salesforce's cheapest plan. Here's what it can (and can't) do.
 
-> **v1 draft for LinkedIn, Friday.** ~1,600 words. Hero image: `docs/architecture.png` or the website home page.
-> `[SCREENSHOT: …]` = image to capture. Repo: https://github.com/michaelboechatc/startersfrealestate (private until publishing). Demo site: https://d34kq6ap6miean.cloudfront.net
+> **v1 long-form draft (29 Oct 2026).** Superseded by the launch article in [`../06-launch/article.md`](../06-launch/article.md); kept as the source text. `[SCREENSHOT: …]` marks an image that was still to be captured.
 
 ---
 
@@ -95,9 +94,9 @@ I built a small **AWS Lambda** (a few cents a month) that talks to Salesforce th
 
 - Every 15 minutes it checks which ads need sending. A flow marks a property's ads *Pending* whenever someone edits it, and a fingerprint skips ads whose content didn't really change.
 - It serves an **XML feed** per portal and receives new leads from portals and the website.
-- Each ad is tracked in Salesforce with its **URL, views and leads received**.
+- Each ad is a child record of the property in Salesforce, with its **status, URL, the portal's advert ID and the last sync error**. Leads from the ad land on the property's *Interested Leads* list.
 
-The honest part: **portals don't hand out APIs freely.** Imovirtual (OLX Group) has a documented partner API, but you need partner approval. Idealista, Casa SAPO and SUPERCASA work through feeds or partner agreements. The code is ready; the paperwork is the slow bit. [UPDATE IF KEYS ARRIVE]
+The honest part: **portals don't hand out APIs freely.** Imovirtual (OLX Group) has a documented partner API, but you need partner approval. Idealista, Casa SAPO and SUPERCASA work through feeds or partner agreements. The code is ready; the paperwork is the slow bit.
 
 ### 6. A "Meet me" button
 
@@ -118,7 +117,7 @@ Starter doesn't give you a public listings website, so I built a small one on AW
 - It's static (CloudFront + a private S3 bucket), so it's fast and sits inside AWS's free tier.
 - Listings come from Salesforce. Only **public fields** leave the CRM: no owner, address, commission or mediation details.
 - Every ad shows the **energy class** and the footer shows the agency's **AMI licence**, both required in Portugal.
-- No photos in the demo, so each property gets a drawn facade instead.
+- Photos live in a private S3 bucket, not in Salesforce: owners upload from a signed link, the agent approves, and the same set goes to the website and the portal feeds. Until a property has photos, it gets a drawn facade.
 
 [SCREENSHOT: website home page]
 [SCREENSHOT: property page with Meet me]
@@ -159,7 +158,6 @@ When you hit those walls, Pro Suite is the next step.
 
 The repo has the Salesforce metadata, demo data (fictional, all of it), the Lambda, the website, the brand kit, the architecture diagram and a step-by-step install guide: **https://github.com/michaelboechatc/startersfrealestate**
 
-Live demo site: **https://d34kq6ap6miean.cloudfront.net** [OR CUSTOM DOMAIN]
 
 Next in the series: **[02: industry]**. Which business should I build next? Tell me in the comments.
 

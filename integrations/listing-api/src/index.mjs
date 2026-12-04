@@ -19,6 +19,7 @@
 //   GET  /public/listings, /public/services  public  website data (public fields only, + approved photo URLs)
 //   GET  /photos/session, POST /photos/upload-url  upload token  owner sends photos (see photos.mjs)
 //   POST /photos/link, GET /photos/incoming, POST /photos/approve, /photos/remove  x-api-key  photo review
+//   POST /webhooks/altaflow?token=…     altaFlow token  signed mediation contract (see contracts.mjs)
 //
 // EventBridge invokes the handler with {"source":"casa-douro.schedule"} to run the sync.
 import { timingSafeEqual } from "node:crypto";
@@ -33,11 +34,13 @@ import { olxAdmin } from "./olx-admin.mjs";
 import { meetPage, buttonScript, bookMeeting } from "./meet.mjs";
 import { PUBLIC_LISTING_SOQL, PUBLIC_SERVICE_SOQL, toPublicListing, toPublicService, withPublicPhotos } from "./public.mjs";
 import { photosOwner, photosAdmin, readIndex } from "./photos.mjs";
+import { runContracts, completeContract } from "./contracts.mjs";
+import { altaflow, altaflowConfigured } from "./altaflow.mjs";
 
 const ssm = new SSMClient({});
 let cfg = null;
 
-const SECRETS = ["sf-private-key", "sf-client-id", "api-key", "feed-token", "imovirtual-credentials", "imovirtual-token", "olx-webhook-secret", "photo-upload-secret"];
+const SECRETS = ["sf-private-key", "sf-client-id", "api-key", "feed-token", "imovirtual-credentials", "imovirtual-token", "olx-webhook-secret", "photo-upload-secret", "altaflow-config"];
 const lambda = new LambdaClient({});
 
 async function loadConfig() {
@@ -70,6 +73,14 @@ async function loadConfig() {
       }
     })(),
     photoSecret: get("photo-upload-secret") || null,
+    altaflow: (() => {
+      try {
+        return JSON.parse(get("altaflow-config") || "null");
+      } catch {
+        console.warn("altaflow-config is not valid JSON; mediation contracts are off");
+        return null;
+      }
+    })(),
     siteUrl: process.env.SITE_URL || null,
     agency: {
       name: process.env.AGENCY_NAME,
@@ -95,8 +106,17 @@ export async function handler(event) {
   // Scheduled sync
   if (event.source === "casa-douro.schedule") {
     const c = await loadConfig();
-    const summary = await runSync(salesforce(c.sf), c);
+    const sf = salesforce(c.sf);
+    const summary = await runSync(sf, c);
     console.log(JSON.stringify({ sync: summary }));
+    // Mediation contracts ride the same schedule; a failure here must not hide the sync result
+    try {
+      const contracts = await runContracts(sf, c);
+      console.log(JSON.stringify({ contracts }));
+      summary.contracts = contracts;
+    } catch (e) {
+      console.error(`contracts: ${e.message}`);
+    }
     return summary;
   }
 
@@ -199,6 +219,17 @@ export async function handler(event) {
     if (path === "/photos/session" || path === "/photos/upload-url") {
       const r = await photosOwner(sf, c, method, path, qs, body);
       return { ...json(r.status, r.body), headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } };
+    }
+
+    // --- altaFlow: a mediation contract was signed. The payload is only a hint: completeContract
+    // reads the flow back from the altaFlow API before anything is written.
+    if (method === "POST" && path === "/webhooks/altaflow") {
+      if (!altaflowConfigured(c.altaflow) || !same(qs.token, c.altaflow.webhookToken)) return json(401, { error: "Invalid token" });
+      const flowId = body.flow_id || body.data?.flow_id;
+      if (!flowId) return json(200, { ok: true }); // test ping
+      const r = await completeContract(sf, altaflow(c.altaflow), c.altaflow, String(flowId));
+      console.log(JSON.stringify({ altaflowWebhook: r }));
+      return json(200, r);
     }
 
     // --- portal webhooks (leads, ad status)

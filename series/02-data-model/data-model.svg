@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="Helvetica Neue, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2a2522"/>
+    </marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c9a24b"/>
+    </marker>
+    <style>
+      .std{fill:#ffffff;stroke:#2a2522;stroke-width:2}
+      .sf{fill:#1F4E5F;stroke:#1F4E5F}
+      .ad{fill:#e7eef0;stroke:#1F4E5F;stroke-width:2}
+      .aws{fill:#fbf6ef;stroke:#c9a24b;stroke-width:2;stroke-dasharray:6 6}
+      .t{font-size:24px;font-weight:700;fill:#2a2522}
+      .k{font-size:14px;font-weight:700;letter-spacing:1.5px;fill:#8a7f76}
+      .s{font-size:16px;fill:#5b524c}
+      .tw{font-size:24px;font-weight:700;fill:#ffffff}
+      .kw{font-size:14px;font-weight:700;letter-spacing:1.5px;fill:#9fc1cb}
+      .sw{font-size:16px;fill:#dfe9ec}
+      .l{font-size:14px;fill:#2a2522}
+      .lg{font-size:14px;fill:#8a6d22;font-weight:700}
+      .ln{stroke:#2a2522;stroke-width:2;fill:none;marker-end:url(#a)}
+      .lp{stroke:#c9a24b;stroke-width:3;fill:none;marker-end:url(#g);stroke-dasharray:8 6}
+      .zone{font-size:16px;font-weight:700;letter-spacing:2px;fill:#8a7f76}
+      .bt{fill:#e6ddd2}
+      .bf{fill:#1F4E5F}
+      .bn{font-size:16px;font-weight:700;fill:#2a2522}
+      .bl{font-size:16px;fill:#2a2522}
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="#f4efe8"/>
+  <text x="60" y="62" font-size="34" font-weight="700" fill="#2a2522">Casa Douro: the data model on Salesforce Starter</text>
+  <text x="60" y="96" font-size="19" fill="#5b524c">No custom object · 25 custom fields per object · standard fields do the heavy lifting</text>
+
+  <!-- column labels -->
+  <text x="60" y="150" class="zone">WHO</text>
+  <text x="560" y="150" class="zone">WHAT IS SOLD OR LET</text>
+  <text x="1170" y="150" class="zone">HOW IT SELLS</text>
+
+  <!-- Account -->
+  <rect x="60" y="170" width="380" height="130" rx="14" class="std"/>
+  <text x="80" y="200" class="k">ACCOUNT</text>
+  <text x="80" y="230" class="t">Owner or buyer household</text>
+  <text x="80" y="258" class="s">"Família Costa", "Douro Invest Lda"</text>
+  <text x="80" y="280" class="s">standard object, no custom fields</text>
+
+  <!-- Contact -->
+  <rect x="60" y="370" width="380" height="110" rx="14" class="std"/>
+  <text x="80" y="400" class="k">CONTACT</text>
+  <text x="80" y="430" class="t">The people</text>
+  <text x="80" y="458" class="s">Rui and Ana Ferreira, on their household</text>
+
+  <!-- Product2 -->
+  <rect x="60" y="550" width="380" height="170" rx="14" class="std"/>
+  <text x="80" y="580" class="k">PRODUCT</text>
+  <text x="80" y="610" class="t">Types and services</text>
+  <text x="80" y="638" class="s">Family Property: "T4 House", "T2 Apartment"</text>
+  <text x="80" y="660" class="s">   type + typology (T4 = 4 bedrooms)</text>
+  <text x="80" y="684" class="s">Family Agency Service: valuation €150…</text>
+  <text x="80" y="706" class="s">   price list + payment link (Display URL)</text>
+
+  <!-- Asset property -->
+  <rect x="540" y="170" width="520" height="300" rx="16" class="sf"/>
+  <text x="565" y="202" class="kw">ASSET · TOP LEVEL</text>
+  <text x="565" y="234" class="tw">The property</text>
+  <text x="565" y="266" class="sw">Standard: Name = headline · Price · Status</text>
+  <text x="565" y="290" class="sw">Account = owner · Product = type · Description</text>
+  <text x="565" y="322" class="sw">Custom: reference, listing type, area, bathrooms,</text>
+  <text x="565" y="346" class="sw">floor, address, zone, energy rating</text>
+  <text x="565" y="370" class="sw">10 key-feature checkboxes</text>
+  <text x="565" y="394" class="sw">onboarding checks (17 items, one field)</text>
+  <text x="565" y="418" class="sw">publish on · Missing for Portals (formula)</text>
+  <text x="565" y="450" class="sw">Status: Draft → Ready → Published → Reserved → Sold</text>
+
+  <!-- Asset ad -->
+  <rect x="540" y="560" width="520" height="160" rx="16" class="ad"/>
+  <text x="565" y="592" class="k">ASSET · CHILD (PARENT = THE PROPERTY)</text>
+  <text x="565" y="622" class="t">One portal ad</text>
+  <text x="565" y="650" class="s">Portal · Listing URL · Sync Status · Synced Hash</text>
+  <text x="565" y="674" class="s">Serial Number = portal's advert id</text>
+  <text x="565" y="698" class="s">Description = last sync error · Status = portal status</text>
+
+  <!-- Lead -->
+  <rect x="1150" y="170" width="390" height="130" rx="14" class="std"/>
+  <text x="1170" y="200" class="k">LEAD</text>
+  <text x="1170" y="230" class="t">The enquiry</text>
+  <text x="1170" y="258" class="s">budget · zone · type · typology · financing</text>
+  <text x="1170" y="280" class="s">Property of Interest → the property</text>
+
+  <!-- Event -->
+  <rect x="1150" y="340" width="390" height="100" rx="14" class="std"/>
+  <text x="1170" y="370" class="k">EVENT</text>
+  <text x="1170" y="400" class="t">Viewing or "Meet me" call</text>
+  <text x="1170" y="424" class="s">in the agent's calendar, linked to the lead</text>
+
+  <!-- Opportunity -->
+  <rect x="1150" y="480" width="390" height="160" rx="14" class="std"/>
+  <text x="1170" y="510" class="k">OPPORTUNITY</text>
+  <text x="1170" y="540" class="t">The deal: purchase or rental</text>
+  <text x="1170" y="568" class="s">Property → the property</text>
+  <text x="1170" y="592" class="s">commission + 23% VAT · effort rate</text>
+  <text x="1170" y="616" class="s">buyer / tenant checks (2 fields, 20 items)</text>
+
+  <!-- Photos (outside Salesforce) -->
+  <rect x="1150" y="680" width="390" height="70" rx="14" class="aws"/>
+  <text x="1170" y="710" class="lg">PHOTOS · S3, OUTSIDE SALESFORCE</text>
+  <text x="1170" y="734" class="s">filed by reference; zero fields used</text>
+
+  <!-- arrows -->
+  <path class="ln" d="M440 235 H536"/>
+  <text x="488" y="226" class="l" text-anchor="middle">owns</text>
+  <path class="ln" d="M250 300 V366"/>
+  <path class="ln" d="M440 635 C500 635 490 420 536 420"/>
+  <text x="450" y="522" class="l">type</text>
+  <path class="ln" d="M800 556 V474"/>
+  <text x="812" y="522" class="l">Parent</text>
+  <path class="ln" d="M1146 265 H1064"/>
+  <text x="1105" y="256" class="l" text-anchor="middle">interest</text>
+  <path class="ln" d="M1346 340 V304"/>
+  <path class="ln" d="M1146 560 C1100 560 1100 440 1064 440"/>
+  <text x="1152" y="466" class="l">deal</text>
+  <path class="lp" d="M1146 715 C1100 715 1100 640 1064 640"/>
+
+  <!-- field budget -->
+  <text x="60" y="790" class="zone">CUSTOM FIELDS USED (STARTER LIMIT: 25 PER OBJECT)</text>
+  <text x="60" y="830" class="bl">Asset</text>
+  <rect x="170" y="814" width="250" height="20" rx="4" class="bt"/>
+  <rect x="170" y="814" width="250" height="20" rx="4" class="bf"/>
+  <text x="432" y="830" class="bn">25 / 25</text>
+  <text x="60" y="866" class="bl">Deal</text>
+  <rect x="170" y="850" width="250" height="20" rx="4" class="bt"/>
+  <rect x="170" y="850" width="140" height="20" rx="4" class="bf"/>
+  <text x="432" y="866" class="bn">14 / 25</text>
+  <text x="560" y="830" class="bl">Lead</text>
+  <rect x="670" y="814" width="250" height="20" rx="4" class="bt"/>
+  <rect x="670" y="814" width="70" height="20" rx="4" class="bf"/>
+  <text x="932" y="830" class="bn">7 / 25</text>
+  <text x="560" y="866" class="bl">Product</text>
+  <rect x="670" y="850" width="250" height="20" rx="4" class="bt"/>
+  <rect x="670" y="850" width="20" height="20" rx="4" class="bf"/>
+  <text x="932" y="866" class="bn">2 / 25</text>
+  <text x="1060" y="830" class="bl">Account, Contact, Event</text>
+  <text x="1310" y="830" class="bn">0</text>
+  <text x="1060" y="866" class="s">Custom objects: 0 (the only one is taken by Knowledge)</text>
+</svg>

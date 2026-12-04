@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="Helvetica Neue, Arial, sans-serif">
+<defs><style>
+.zone{font-size:16px;font-weight:700;letter-spacing:2px;fill:#8a7f76}
+.s{font-size:17px;fill:#2a2522}
+.dim{font-size:17px;fill:#8a7f76}
+.st{font-size:18px;font-weight:700;fill:#ffffff}
+.n{font-size:13px;font-weight:700;letter-spacing:1.5px;fill:#9fc1cb}
+.ng{font-size:13px;font-weight:700;letter-spacing:1.5px;fill:#fbf1dc}
+</style></defs>
+<rect width="1600" height="900" fill="#f4efe8"/>
+<text x="60" y="62" font-size="34" font-weight="700" fill="#2a2522">One deal, end to end, on Salesforce Starter</text>
+<text x="60" y="96" font-size="19" fill="#5b524c">Seven stages · guidance on every one · one gate you can't skip · three flows, no Apex</text>
+<text x="60" y="150" class="zone">WHAT THE AGENT DOES</text>
+<text x="60" y="512" class="zone">WHAT SALESFORCE DOES</text>
+<rect x="60" y="168" width="196" height="132" rx="12" fill="#ffffff" stroke="#2a2522" stroke-width="2"/>
+<text x="76" y="202" class="s">Call within</text>
+<text x="76" y="228" class="s">the hour: budget,</text>
+<text x="76" y="254" class="s">zone, timing</text>
+<polygon points="60,322 246,322 266,372 246,422 60,422" fill="#1F4E5F"/>
+<text x="76" y="352" class="n">STAGE 1</text>
+<text x="76" y="378" class="st">New Enquiry</text>
+<rect x="60" y="530" width="196" height="156" rx="12" fill="#e7eef0" stroke="#1F4E5F" stroke-width="2"/>
+<text x="76" y="564" class="s">Arrives from a</text>
+<text x="76" y="588" class="s">portal, the website</text>
+<text x="76" y="612" class="s">or a booking,</text>
+<text x="76" y="636" class="s">linked to the</text>
+<text x="76" y="660" class="s">property</text>
+<rect x="274" y="168" width="196" height="132" rx="12" fill="#ffffff" stroke="#2a2522" stroke-width="2"/>
+<text x="290" y="202" class="s">Book the visit,</text>
+<text x="290" y="228" class="s">send the sheet,</text>
+<text x="290" y="254" class="s">log feedback</text>
+<polygon points="274,322 460,322 480,372 460,422 274,422 294,372" fill="#1F4E5F"/>
+<text x="302" y="352" class="n">STAGE 2</text>
+<text x="302" y="378" class="st">Viewing</text>
+<rect x="274" y="530" width="196" height="156" rx="12" fill="#e7eef0" stroke="#1F4E5F" stroke-width="2"/>
+<text x="290" y="564" class="s">Won&#x27;t move on</text>
+<text x="290" y="588" class="s">until the deal</text>
+<text x="290" y="612" class="s">type is set</text>
+<rect x="488" y="168" width="196" height="132" rx="12" fill="#ffffff" stroke="#2a2522" stroke-width="2"/>
+<text x="504" y="202" class="s">Offer and</text>
+<text x="504" y="228" class="s">financing, or</text>
+<text x="504" y="254" class="s">tenant application</text>
+<polygon points="488,322 674,322 694,372 674,422 488,422 508,372" fill="#1F4E5F"/>
+<text x="516" y="352" class="n">STAGE 3</text>
+<text x="516" y="374" class="st">Offer /</text>
+<text x="516" y="395" class="st">Application</text>
+<rect x="488" y="530" width="196" height="156" rx="12" fill="#e7eef0" stroke="#1F4E5F" stroke-width="2"/>
+<text x="504" y="564" class="s">Commission,</text>
+<text x="504" y="588" class="s">VAT 23%,</text>
+<text x="504" y="612" class="s">effort rate</text>
+<rect x="702" y="168" width="196" height="132" rx="12" fill="#ffffff" stroke="#2a2522" stroke-width="2"/>
+<text x="718" y="202" class="s">Open the</text>
+<text x="718" y="228" class="s">checklist, tick</text>
+<text x="718" y="254" class="s">the 20 checks</text>
+<polygon points="702,322 888,322 908,372 888,422 702,422 722,372" fill="#1F4E5F"/>
+<text x="730" y="352" class="n">STAGE 4</text>
+<text x="730" y="378" class="st">Verification</text>
+<rect x="702" y="530" width="196" height="156" rx="12" fill="#e7eef0" stroke="#1F4E5F" stroke-width="2"/>
+<text x="718" y="564" class="s">Shows progress</text>
+<text x="718" y="588" class="s">as a percentage</text>
+<rect x="916" y="168" width="196" height="132" rx="12" fill="#ffffff" stroke="#2a2522" stroke-width="2"/>
+<text x="932" y="202" class="s">Agree price,</text>
+<text x="932" y="228" class="s">dates and</text>
+<text x="932" y="254" class="s">conditions</text>
+<polygon points="916,322 1102,322 1122,372 1102,422 916,422 936,372" fill="#1F4E5F"/>
+<text x="944" y="352" class="n">STAGE 5</text>
+<text x="944" y="378" class="st">Negotiation</text>
+<rect x="916" y="530" width="196" height="156" rx="12" fill="#e7eef0" stroke="#1F4E5F" stroke-width="2"/>
+<text x="932" y="564" class="dim">—</text>
+<rect x="1144" y="168" width="196" height="132" rx="12" fill="#ffffff" stroke="#2a2522" stroke-width="2"/>
+<text x="1160" y="202" class="s">CPCV or lease</text>
+<text x="1160" y="228" class="s">signed, deposit</text>
+<text x="1160" y="254" class="s">received</text>
+<polygon points="1144,322 1330,322 1350,372 1330,422 1144,422 1164,372" fill="#c9a24b"/>
+<text x="1172" y="352" class="ng">STAGE 6</text>
+<text x="1172" y="374" class="st">Contract</text>
+<text x="1172" y="395" class="st">Signed</text>
+<rect x="1144" y="530" width="196" height="156" rx="12" fill="#fbf6ef" stroke="#c9a24b" stroke-width="3"/>
+<text x="1160" y="564" class="s">Blocked below</text>
+<text x="1160" y="588" class="s">100%. Property</text>
+<text x="1160" y="612" class="s">becomes Reserved</text>
+<rect x="1358" y="168" width="196" height="132" rx="12" fill="#ffffff" stroke="#2a2522" stroke-width="2"/>
+<text x="1374" y="202" class="s">Deed signed or</text>
+<text x="1374" y="228" class="s">keys handed;</text>
+<text x="1374" y="254" class="s">invoice</text>
+<polygon points="1358,322 1544,322 1564,372 1544,422 1358,422 1378,372" fill="#1F4E5F"/>
+<text x="1386" y="352" class="n">STAGE 7</text>
+<text x="1386" y="378" class="st">Closed Won</text>
+<rect x="1358" y="530" width="196" height="156" rx="12" fill="#e7eef0" stroke="#1F4E5F" stroke-width="2"/>
+<text x="1374" y="564" class="s">Property becomes</text>
+<text x="1374" y="588" class="s">Sold or Rented</text>
+<rect x="1131" y="150" width="8" height="540" rx="4" fill="#c9a24b"/>
+<rect x="1015" y="438" width="240" height="60" rx="10" fill="#2a2522"/>
+<text x="1033" y="462" font-size="14" font-weight="700" letter-spacing="1.5" fill="#c9a24b">THE GATE</text>
+<text x="1033" y="485" font-size="17" fill="#ffffff">Checklist must be 100%</text>
+<text x="60" y="732" class="zone">THE PROPERTY</text>
+<rect x="60" y="748" width="1060" height="52" rx="10" fill="#e6ddd2"/><text x="80" y="781" font-size="19" font-weight="700" fill="#2a2522">Available: on the portals and the website</text>
+<rect x="1144" y="748" width="196" height="52" rx="10" fill="#c9a24b"/><text x="1160" y="781" font-size="19" font-weight="700" fill="#2a2522">Reserved</text>
+<rect x="1358" y="748" width="196" height="52" rx="10" fill="#1F4E5F"/><text x="1374" y="781" font-size="19" font-weight="700" fill="#ffffff">Sold / Rented</text>
+<text x="60" y="856" font-size="16" fill="#5b524c">Path guidance on every stage · 20 checks in 2 multi-select fields · one validation rule at Contract Signed · flows update the property</text>
+</svg>
