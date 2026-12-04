@@ -1,6 +1,6 @@
 ---
-title: "The whole real estate kit for Salesforce Starter is on GitHub: deploy it in 15 minutes"
-description: "The Casa Douro kit is public: Salesforce metadata, demo data, the listing API, the website and the payments, MIT licensed. What is in the repo, how the 15-minute install works, and where it stops."
+title: "hewbucOpenRealEstate: the whole real estate kit for Salesforce Starter is on GitHub"
+description: "hewbucOpenRealEstate is public: Salesforce metadata, demo data, the listing API, the website and the payments, MIT licensed. What is in the repo, how the 15-minute install works, and where it stops."
 date: "2026-12-04"
 author: "Michael Boechat Cunha"
 labels:
@@ -12,11 +12,11 @@ labels:
 
 Five weeks ago I said I had built a CRM for a small real estate agency on Salesforce's cheapest plan, and that the code would follow. Since then this series covered the [data model](/blog/salesforce-starter-real-estate-data-model/), the [sales process](/blog/salesforce-starter-sales-process-without-code/), the [portal integration](/blog/salesforce-starter-integrations-portals-website/) and the [website with online payments](/blog/salesforce-starter-website-payments-stripe/).
 
-Today the whole kit is public:
+Today the whole kit is public, as **hewbucOpenRealEstate**:
 
-**https://github.com/michaelboechatc/startersfrealestate**
+**https://github.com/michaelboechatc/hewbucOpenRealEstate**
 
-MIT licence. Take it, deploy it, change it, sell it to your own customers. The agency, _Casa Douro Imóveis_ in Porto, is fictional; so are all the people, emails and phone numbers in the demo data.
+MIT licence. Take it, deploy it, change it, sell it to your own customers. Inside it you'll still meet _Casa Douro Imóveis_ in Porto: that is the demo agency, and it is fictional; so are all the people, emails and phone numbers in the demo data.
 
 ## What is in the repo
 
@@ -37,8 +37,8 @@ The articles of this series are in the repo too, under `series/`, with the diagr
 The Salesforce part needs a Starter Suite org (a free trial works), the Salesforce CLI and Node.js. Use a **fresh trial**: the deploy replaces the opportunity stages and lead sources with the real estate ones.
 
 ```sh
-git clone https://github.com/michaelboechatc/startersfrealestate.git
-cd startersfrealestate
+git clone https://github.com/michaelboechatc/hewbucOpenRealEstate.git
+cd hewbucOpenRealEstate
 
 # 1. Log in to your org
 sf org login web --alias starter-demo
@@ -117,6 +117,6 @@ When an agency outgrows these, Pro Suite is the next step.
 
 ## What next
 
-This was the last article on Casa Douro. If you deploy it, tell me how long it really took you, and what broke: the guide gets better with every report.
+This was the last article in the Casa Douro series. If you deploy it, tell me how long it really took you, and what broke: the guide gets better with every report.
 
 And tell me which small business I should build on Starter next. A clinic? A gym? A workshop? The most-asked one in the comments is the next series.

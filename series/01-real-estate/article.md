@@ -8,7 +8,7 @@ Most small agencies I talk to in Portugal run on Idealista emails, a shared spre
 
 So I tested it. I took **Salesforce Starter Suite**, the entry plan for small teams, and built a working setup for a fictional five-agent agency in Porto: *Casa Douro Imóveis*.
 
-Everything is in a public repo, so you can deploy it to your own trial in about 15 minutes: **https://github.com/michaelboechatc/startersfrealestate**
+Everything is in a public repo, so you can deploy it to your own trial in about 15 minutes: **https://github.com/michaelboechatc/hewbucOpenRealEstate**
 
 [SCREENSHOT: deal record with Path guidance and the Verification Checklist button]
 
@@ -156,7 +156,7 @@ When you hit those walls, Pro Suite is the next step.
 
 ## Try it yourself
 
-The repo has the Salesforce metadata, demo data (fictional, all of it), the Lambda, the website, the brand kit, the architecture diagram and a step-by-step install guide: **https://github.com/michaelboechatc/startersfrealestate**
+The repo has the Salesforce metadata, demo data (fictional, all of it), the Lambda, the website, the brand kit, the architecture diagram and a step-by-step install guide: **https://github.com/michaelboechatc/hewbucOpenRealEstate**
 
 
 Next in the series: **[02: industry]**. Which business should I build next? Tell me in the comments.

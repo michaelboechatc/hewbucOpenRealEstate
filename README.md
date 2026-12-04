@@ -1,6 +1,6 @@
-# Salesforce Starter Suite for SMBs: real estate agency kit
+# hewbucOpenRealEstate
 
-A working setup for a small Portuguese real estate agency on **Salesforce Starter Suite**, built from VS Code. It's the companion repo for a LinkedIn article series on running small businesses on Starter.
+**An open real estate agency kit for Salesforce Starter Suite.** A working setup for a small Portuguese real estate agency on **Salesforce Starter Suite**, built from VS Code. It's the companion repo for a LinkedIn article series on running small businesses on Starter.
 
 The demo agency is fictional: *Casa Douro Imóveis*, Porto. All people, emails and phone numbers in the data are made up.
 

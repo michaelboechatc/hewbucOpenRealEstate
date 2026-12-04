@@ -5,8 +5,8 @@ Short post only (publishing rule since 18 Nov): the full article is on the blog.
 ```
 Five weeks ago I built a CRM for a small Porto estate agency on Salesforce's cheapest plan, and promised the code.
 
-Here it is. The whole kit is public on GitHub, MIT licence:
-https://github.com/michaelboechatc/startersfrealestate
+Here it is: hewbucOpenRealEstate. The whole kit is public on GitHub, MIT licence:
+https://github.com/michaelboechatc/hewbucOpenRealEstate
 
 → Salesforce Starter metadata: properties, deals, checklists, guided stages. No Apex
 → Demo data for a fictional agency, loaded with one command
@@ -21,9 +21,9 @@ And where it stops: 25 fields per object, no sandbox, and portal access is paper
 The walkthrough, with the commands and the traps, is on my blog:
 https://mrhewbuc.com/blog/salesforce-starter-real-estate-kit-github/
 
-This was the last Casa Douro article. Which small business should I build on Starter next?
+This was the last article in the Casa Douro series. Which small business should I build on Starter next?
 
-#Salesforce #StarterSuite #SmallBusiness #CRM #RealEstate #OpenSource #GitHub
+#Salesforce #StarterSuite #SmallBusiness #CRM #RealEstate #OpenSource #GitHub #hewbucOpenRealEstate
 ```
 
 Blog (full article): https://mrhewbuc.com/blog/salesforce-starter-real-estate-kit-github/ (live after publish)
